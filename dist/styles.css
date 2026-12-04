@@ -193,6 +193,7 @@ h1, h2, p { margin: 0; }
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  width: 100%;
   aspect-ratio: 2.12;
   min-height: 182px;
   border: 2px solid var(--border);
@@ -411,8 +412,10 @@ h1, h2, p { margin: 0; }
   .intro { padding-top: 26px; }
   .intro p { font-size: 0.9375rem; }
   .camera-body { padding: 9px; }
+  .viewfinder { min-height: 160px; }
   .booth-actions { gap: 6px; }
-  .booth-actions .button { padding-inline: 7px; }
+  .booth-actions .button { gap: 5px; padding-inline: 7px; font-size: 0.8125rem; }
+  .booth-actions [data-icon] { width: 16px; height: 16px; }
   .shutter { min-width: 0; }
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
