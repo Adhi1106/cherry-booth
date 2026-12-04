@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff0f6">
+  <meta name="description" content="A pink pixel photobooth. Snap three photos, decorate your strip, and print a keepsake.">
+  <title>Cherry Booth | Pixel Photobooth</title>
+  <link rel="preload" href="assets/pixelify-sans.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="icon" id="site-icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="booth.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="wordmark">
+          <span class="brand-icon" data-icon="cherries" aria-hidden="true"></span>
+          <span>cherry<span class="wordmark-accent"> booth</span></span>
+        </div>
+        <button class="button help-button" id="open-help" type="button">
+          <span data-icon="help" aria-hidden="true"></span> How to use
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="headline">
+          <span class="headline-sparkle sparkle-left" data-icon="sparkles" aria-hidden="true"></span>
+          <h1 id="page-title">Say cheese!</h1>
+          <span class="headline-sparkle sparkle-right" data-icon="sparkles" aria-hidden="true"></span>
+        </div>
+        <p>Snap three photos, decorate your strip, and print a keepsake.</p>
+      </section>
+
+      <div class="studio">
+        <div class="booth-column">
+          <section class="panel camera-panel" aria-labelledby="camera-title">
+            <div class="panel-heading">
+              <h2 id="camera-title"><span data-icon="camera" aria-hidden="true"></span> The booth</h2>
+              <span class="camera-state" id="camera-state"><span class="state-light"></span><span id="camera-state-text">Camera off</span></span>
+            </div>
+            <div class="camera-body">
+              <div class="viewfinder" id="viewfinder">
+                <video id="camera-video" autoplay muted playsinline hidden aria-label="Live camera preview"></video>
+                <canvas id="last-photo" width="548" height="366" hidden role="img" aria-label="Most recent photo"></canvas>
+                <span class="finder-corner top-left" aria-hidden="true"></span>
+                <span class="finder-corner top-right" aria-hidden="true"></span>
+                <span class="finder-corner bottom-left" aria-hidden="true"></span>
+                <span class="finder-corner bottom-right" aria-hidden="true"></span>
+                <div class="pose" id="pose" hidden>
+                  <div id="pose-count" class="pose-count" aria-hidden="true"></div>
+                  <div id="pose-prompt" class="pose-prompt"></div>
+                </div>
+                <div class="flash" id="flash" aria-hidden="true"></div>
+              </div>
+              <div class="booth-actions">
+                <button type="button" class="button button-primary shutter" id="shutter">
+                  <span data-icon="camera" aria-hidden="true"></span> <span id="shutter-label">Start camera</span>
+                </button>
+                <button type="button" class="button" id="demo">
+                  <span data-icon="play" aria-hidden="true"></span> Try demo
+                </button>
+                <button type="button" class="button button-plain" id="upload">
+                  <span data-icon="upload" aria-hidden="true"></span> <span id="upload-label">Add photos</span>
+                </button>
+                <input type="file" id="photo-files" accept="image/*" multiple hidden>
+                <button type="button" class="button button-plain" id="stop-camera" hidden>Turn off camera</button>
+              </div>
+              <p class="camera-message" id="camera-message" role="status" hidden></p>
+            </div>
+          </section>
+
+          <section class="panel filters-panel" aria-labelledby="filter-title">
+            <div class="panel-heading filter-heading">
+              <h2 id="filter-title"><span data-icon="sparkles" aria-hidden="true"></span> Filters</h2>
+              <span class="heading-note">Applies to all photos</span>
+            </div>
+            <div class="filters" id="filters" role="group" aria-label="Photo filter"></div>
+          </section>
+        </div>
+
+        <section class="panel strip-panel" aria-labelledby="strip-title">
+          <div class="panel-heading">
+            <h2 id="strip-title"><span data-icon="strip" aria-hidden="true"></span> Your strip</h2>
+            <span class="shot-total" id="shot-total">0 / 3 photos</span>
+          </div>
+          <div class="print-tray" id="print-tray">
+            <span class="tray-sparkle tray-top" data-icon="sparkles" aria-hidden="true"></span>
+            <span class="tray-sparkle tray-bottom" data-icon="heart" aria-hidden="true"></span>
+            <div class="slot" aria-hidden="true"></div>
+            <div class="paper-reveal">
+              <div class="paper-preview" id="paper-preview">
+                <canvas id="strip-canvas" width="600" height="1350" role="img" aria-label="Preview of your photo strip"></canvas>
+                <div class="strip-stickers" id="strip-stickers" aria-label="Stickers on the strip"></div>
+              </div>
+            </div>
+          </div>
+          <div class="strip-editor">
+            <div class="editor-tabs" role="tablist" aria-label="Customize your strip">
+              <button class="editor-tab" id="stickers-tab" type="button" role="tab" aria-selected="true" aria-controls="stickers-panel"><span data-icon="heart" aria-hidden="true"></span> Stickers</button>
+              <button class="editor-tab" id="paper-tab" type="button" role="tab" aria-selected="false" aria-controls="paper-panel" tabindex="-1"><span data-icon="paper" aria-hidden="true"></span> Paper</button>
+            </div>
+            <div class="editor-content" id="stickers-panel" role="tabpanel" aria-labelledby="stickers-tab">
+              <div class="sticker-palette" id="sticker-palette" role="group" aria-label="Add a sticker"></div>
+              <p class="editor-hint" id="sticker-hint">Pick a sticker, then drag it on your strip.</p>
+              <div class="sticker-controls" id="sticker-controls" hidden>
+                <label class="size-control"><span>Size</span> <input id="sticker-size" type="range" min="36" max="190" value="90"></label>
+                <button type="button" class="icon-button" id="rotate-sticker" aria-label="Rotate selected sticker" title="Rotate sticker"><span data-icon="rotate" aria-hidden="true"></span></button>
+                <button type="button" class="icon-button" id="remove-sticker" aria-label="Remove selected sticker" title="Remove sticker"><span data-icon="close" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="editor-content paper-controls" id="paper-panel" role="tabpanel" aria-labelledby="paper-tab" hidden>
+              <div class="paper-colors" id="paper-colors" role="group" aria-label="Paper color"></div>
+              <label class="caption-field"><span>Caption</span><input id="caption" type="text" maxlength="28" placeholder="Add a little note"></label>
+              <label class="date-field"><input id="show-date" type="checkbox" checked> Show date</label>
+            </div>
+          </div>
+          <div class="strip-actions">
+            <button type="button" class="button button-primary" id="save-strip" disabled><span data-icon="download" aria-hidden="true"></span> Save strip</button>
+            <button type="button" class="button" id="print-strip" disabled><span data-icon="print" aria-hidden="true"></span> Print</button>
+          </div>
+          <p class="sr-only" id="strip-message" role="status"></p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer"><span data-icon="heart" aria-hidden="true"></span> Your photos stay in your browser.</footer>
+  </div>
+
+  <dialog class="panel help-dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="panel-heading">
+      <h2 id="help-title"><span data-icon="help" aria-hidden="true"></span> How to use Cherry Booth</h2>
+      <form method="dialog"><button class="icon-button" type="submit" aria-label="Close instructions"><span data-icon="close" aria-hidden="true"></span></button></form>
+    </div>
+    <ol>
+      <li>Start your camera and take three poses. You can also add photos or try the demo.</li>
+      <li>Choose a filter, drag stickers onto the strip, or change the paper and caption.</li>
+      <li>Save a PNG or print a 2 × 4.5 inch strip.</li>
+    </ol>
+  </dialog>
+  <div class="print-sheet" aria-hidden="true"><img id="print-image" alt=""></div>
+</body>
+</html>
