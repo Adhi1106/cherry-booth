@@ -9,6 +9,9 @@ const colors = {
   m: '#9ebf79',
   y: '#ffdb83',
   v: '#b992cf',
+  b: '#89badf',
+  c: '#ac6e52',
+  t: '#ffe0aa',
 };
 
 export const sprites = {
@@ -86,6 +89,102 @@ export const sprites = {
     'ooo........', 'oooo.ooo...', 'oooooo..oo.', 'oooo.....oo',
     'oooo......o', 'oo.oo.....o', '..........o', '.oo......oo',
     '..oo....oo.', '....oooo...',
+  ],
+  copy: [
+    '...ooooooo.', '...owwwwwo.', '.ooooooowo.', '.owwwwowoo.',
+    '.owwwwowwo.', '.owwwwoooo.', '.owwwwo....', '.owwwwo....',
+    '.oooooo....',
+  ],
+  strawberry: [
+    '....ggg....', '.gg.gmg.gg.', 'ogmggmggmgo', 'orrrrrrrrro',
+    'opryrryrpro', 'orppryrrrro', '.orrrryrro.', '.orryrrrro.',
+    '..orrrrro..', '...ooooo...',
+  ],
+  cupcake: [
+    '....oro....', '....oro....', '..oopoo....', '.opppppo...',
+    'opwpppppo..', 'opppappppo.', '.ooooooooo.', '.ocycycyo..',
+    '..ocycyo...', '..oooooo...',
+  ],
+  donut: [
+    '..ooooooo..', '.oppappppo.', 'opwppppwppo', 'oppaoooppao',
+    'oppo...oppo', 'oppo...oppo', 'opppooopppo', 'ocaappappco',
+    '.occccccco.', '..ooooooo..',
+  ],
+  icecream: [
+    '...ooooo...', '..opppppo..', '.opwpppppo.', '.opppppaoo.',
+    '...oytyo...', '...otcyo...', '....oyoto..', '....otco...',
+    '.....oyo...', '.....oo....',
+  ],
+  candy: [
+    'o.........o', 'oaoooooooao', 'oapopppopao', '.oopwppoo.',
+    'oapopppopao', 'oaoooooooao', 'o.........o',
+  ],
+  milk: [
+    '...oooooo..', '..owwwwooo.', '..ooooooao.', '..owwwwopo.', '..owppwopo.',
+    '..owppwopo.', '..owwwwopo.', '..ollllopo.', '..oppppooo.', '..oooooo...',
+  ],
+  boba: [
+    '......ooo..', '.....ov....', '..ooovooo..', '.owwwwwwwo.',
+    '..occccco..', '..otctcto..', '..otootoo..', '...otcto...', '...ooooo...',
+  ],
+  kitten: [
+    '.oo.....oo.', '.opo...opo.', '.ocoooooco.', 'occccccccco',
+    'ocotccotcco', 'ocotccotcco', 'opcctoccppo', 'occtttttcco',
+    '.occccccco.', '..ooooooo..',
+  ],
+  frog: [
+    '.ooo...ooo.', 'omwoo.oowmo', 'omowooowomo', 'ommmmmmmmmo',
+    'ompmmmmmpmo', 'ommmooommmo', '.ommmmmmmo.',
+    '..ooooooo..',
+  ],
+  duck: [
+    '..oooo.....', '.oyyyyo....', '.oyoyyoco..', '.oyyyyccco.', '..oyyooo...',
+    '.oyyyyyyoo.', 'oytyyyyyyyo', 'oyttyyyyyyo', '.ooooooooo.',
+  ],
+  bear: [
+    '.ooo...ooo.', 'occco.occco', 'occoooocco', '.occccccco.',
+    'occoccoccoo', 'ocpctttcpoo', 'occctotccoo', '.occccccco.', '..ooooooo..',
+  ],
+  chick: [
+    '....oo.....', '...oyyo....', '..oyyyyo...', '.oyyyyyyo..', '.oyoyoyyo..',
+    'ooyycyyyoo.', 'oyyyyyyyyyo', '.oyyyyyyyo.', '..ooooooo..',
+  ],
+  puppy: [
+    'ooo.....ooo', 'occooooocco', 'occotttocco', 'occooooccco',
+    'octottotcco', '.otttotcto.', '.otttpoto..', '..ooooooo..',
+  ],
+  ghost: [
+    '...ooooo...', '..owwwwwo..', '.owwwwwwwo.', '.owowwowwo.', 'owwpwwpwwwo',
+    'owwwwowwwwo', 'owwwwwwwwwo', 'owowwowwowo', 'oo.oo.oo.oo',
+  ],
+  crown: [
+    'o....o....o', 'oyo.oyo.oyo', 'oyoooyoooyo', 'oyypyyypyyo',
+    '.oyyyyyyyo.', '.oytytytyo.', '.ooooooooo.',
+  ],
+  balloon: [
+    '...ooooo...', '..opppppo..', '.opwpppppo.', '.opwpppppo.', '.opppppppo.',
+    '..orpppro..', '...ooooo...', '....oro....', '.......o...', '.....oo....',
+  ],
+  butterfly: [
+    'oo.......oo', 'opoo...oopo', 'opppooopppo', 'ovpppopppvo',
+    '.ovppopvvo.', '..ovvovvo..', '.ovvpopvvo.', '.ovvo.ovvo.', '..oo...oo..',
+  ],
+  rainbow: [
+    '...ooooo...', '..orrrrro..', '.oryyyyyro.', 'orymmmmmyro', 'orymbbbmyro',
+    'orymbobmyro', 'orymo.omyro', '.oooo.oooo.',
+  ],
+  moon: [
+    '....ooooo..', '...oyyyoo..', '..oyyyo....', '.oyyyo.....', '.oyyyo.....',
+    '.oyyyyo....', '.oyyyyyoooo', '..oyyyyyyyo', '...oyyyyyo.', '....ooooo..',
+  ],
+  music: [
+    '......oooo.', '.....ovvvo.', '.....ovooo.', '.....oo..o.', '.....o...o.',
+    '.....o...o.', '..oooo.ooo.', '.ovvovovvo.', '.oooo.ooo..',
+  ],
+  gift: [
+    '..ooo.ooo..', '..opooopo..', '...opopo...', '.ooooooooo.',
+    '.oyyypyyyo.', '.ooooooooo.', '..orrprro..', '..orrprro..',
+    '..ooooooo..',
   ],
 };
 

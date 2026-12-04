@@ -1,21 +1,36 @@
 import { drawSprite, spriteCanvas } from './sprites.js';
+import { filters, gradePhoto, mixPhoto } from './filters.js';
 
 const $ = id => document.getElementById(id);
 const strip = $('strip-canvas');
 const preview = $('last-photo');
 const video = $('camera-video');
+const livePreview = $('live-photo');
 const frame = { width: 548, height: 366, margin: 26, gap: 24 };
-const poses = ['Blow a kiss!', 'Look scandalized!', 'Make it a magazine cover!'];
+const shotCount = 3;
 const dateFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
-const filters = [
-  { label: 'Color', css: 'none' },
-  { label: 'B&W', css: 'grayscale(1) contrast(1.12)' },
-  { label: 'Blush', css: 'sepia(.20) saturate(1.18) hue-rotate(337deg) brightness(1.10)' },
-  { label: 'Sepia', css: 'sepia(.85) contrast(.88) brightness(1.08)' },
-  { label: 'Lavender', css: 'hue-rotate(310deg) saturate(.78) brightness(1.08)' },
-  { label: 'Pop', css: 'saturate(1.55) contrast(1.16)' },
-];
+const poseIdeas = {
+  Cute: [
+    'Make a tiny finger heart!', 'Blow a kiss!', 'Cup your face like a flower!', 'Give us a little wink!',
+    'Double peace signs!', 'Make a big heart above your head!', 'Do the sweetest little pout!',
+  ],
+  Sassy: [
+    'Give your best side-eye!', 'Channel a magazine cover!', 'Raise one eyebrow!',
+    'Look scandalized!', 'Serve a dramatic hair flip!', 'Give us an over-the-shoulder stare!',
+    'Tilt your chin and smirk!',
+  ],
+  Goofy: [
+    'Make the weirdest face you can!', 'Puff up your cheeks!', 'Pretend you’ve seen a ghost!',
+    'Do the world’s worst wink!', 'Make a fake mustache with your finger!',
+    'Give a wildly dramatic thumbs-up!', 'Try to make your nose disappear!',
+  ],
+  Chill: [
+    'Rest your chin on your hand!', 'Look off into the distance!', 'Close your eyes and smile!',
+    'Lean in like it’s a candid!', 'Do a slow little peace sign!', 'Give a soft half-smile!',
+    'Drop your shoulders and look up!',
+  ],
+};
 
 const papers = [
   { name: 'Vanilla', color: '#fffaf4', matte: '#f4e8e6' },
@@ -26,10 +41,24 @@ const papers = [
   { name: 'Cherry', color: '#9f2552', matte: '#c35278', ink: '#fff5f8' },
 ];
 
-const stickerTypes = [
-  ['cherries', 'Cherries'], ['heart', 'Heart'], ['bow', 'Bow'],
-  ['sparkles', 'Sparkles'], ['flower', 'Flower'], ['star', 'Star'], ['bunny', 'Bunny'],
-];
+const stickerCollections = {
+  Faves: [
+    ['cherries', 'Cherries'], ['heart', 'Heart'], ['bow', 'Bow'], ['sparkles', 'Sparkles'],
+    ['flower', 'Flower'], ['star', 'Star'], ['bunny', 'Bunny'],
+  ],
+  Treats: [
+    ['strawberry', 'Strawberry'], ['cupcake', 'Cupcake'], ['donut', 'Donut'], ['icecream', 'Ice cream'],
+    ['candy', 'Candy'], ['milk', 'Strawberry milk'], ['boba', 'Boba'],
+  ],
+  Critters: [
+    ['kitten', 'Kitten'], ['frog', 'Frog'], ['duck', 'Duck'], ['bear', 'Bear'],
+    ['chick', 'Chick'], ['puppy', 'Puppy'], ['ghost', 'Ghost'],
+  ],
+  Party: [
+    ['crown', 'Crown'], ['balloon', 'Balloon'], ['butterfly', 'Butterfly'], ['rainbow', 'Rainbow'],
+    ['moon', 'Moon'], ['music', 'Music note'], ['gift', 'Gift'],
+  ],
+};
 
 let photos = [];
 let draftPhotos = null;
@@ -44,6 +73,10 @@ let stream = null;
 let cameraEpoch = 0;
 let requesting = false;
 let loading = false;
+let vibe = 'Mixed vibe';
+let recentPoses = [];
+let liveAnimation = null;
+let liveDrawAt = 0;
 
 for (const element of document.querySelectorAll('[data-icon]')) {
   element.append(spriteCanvas(element.dataset.icon));
@@ -62,21 +95,97 @@ function setPressed(buttons, selectedButton) {
   }
 }
 
+function readTheme() {
+  try {
+    return localStorage.getItem('cherry-booth-theme') ?? 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+const scheme = matchMedia('(prefers-color-scheme: dark)');
+const themeButtons = $('theme-switch').querySelectorAll('button');
+let theme = readTheme();
+
+function applyTheme() {
+  document.documentElement.dataset.theme = theme === 'auto' ? (scheme.matches ? 'dark' : 'light') : theme;
+  setPressed(themeButtons, Array.from(themeButtons).find(button => button.dataset.themeChoice === theme));
+}
+
+for (const button of themeButtons) {
+  button.addEventListener('click', () => {
+    theme = button.dataset.themeChoice;
+    applyTheme();
+    try {
+      localStorage.setItem('cherry-booth-theme', theme);
+    } catch {
+      // The selected theme still applies for this visit.
+    }
+  });
+}
+
+scheme.addEventListener('change', applyTheme);
+applyTheme();
+
+function choose(items, count) {
+  const pool = [...items];
+  return Array.from({ length: count }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+}
+
+function nextPoses() {
+  const available = prompts => prompts.filter(prompt => !recentPoses.includes(prompt));
+  recentPoses = vibe === 'Mixed vibe'
+    ? choose(Object.values(poseIdeas), shotCount).map(prompts => choose(available(prompts), 1)[0])
+    : choose(available(poseIdeas[vibe]), shotCount);
+  return recentPoses;
+}
+
+for (const label of [...Object.keys(poseIdeas), 'Mixed vibe']) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.className = 'choice-chip';
+  button.setAttribute('aria-pressed', String(label === vibe));
+  button.addEventListener('click', () => {
+    vibe = label;
+    setPressed($('vibe-options').children, button);
+  });
+  $('vibe-options').append(button);
+}
+
+const filterThumbs = [];
 filters.forEach((option, index) => {
   const button = document.createElement('button');
-  const thumb = document.createElement('span');
+  const thumb = newCanvas(132, 76);
   button.type = 'button';
   button.className = 'filter-option';
   button.setAttribute('aria-pressed', String(index === 0));
   thumb.className = 'filter-thumb';
-  thumb.style.filter = option.css;
+  thumb.setAttribute('aria-hidden', 'true');
+  filterThumbs.push(thumb);
   button.append(thumb, option.label);
   button.addEventListener('click', () => {
     filter = option;
     setPressed($('filters').children, button);
+    syncFilterControl();
     render();
   });
   $('filters').append(button);
+});
+
+function syncFilterControl() {
+  const control = $('filter-strength');
+  control.disabled = !filter.matrix;
+  control.value = filter.strength;
+  control.setAttribute('aria-valuetext', `${filter.strength}%`);
+  $('filter-value').textContent = filter.matrix ? `${filter.strength}%` : 'Original';
+}
+
+$('filter-strength').addEventListener('input', event => {
+  filter.strength = Number(event.target.value);
+  syncFilterControl();
+  updateView();
+  renderStrip(strip);
 });
 
 papers.forEach((option, index) => {
@@ -102,79 +211,78 @@ function newCanvas(width, height) {
   return canvas;
 }
 
-function makePhoto(source, sourceWidth, sourceHeight, offsetY = 0, mirrored = false) {
-  const photo = newCanvas(frame.width, frame.height);
-  const context = photo.getContext('2d');
-  const scale = Math.max(photo.width / sourceWidth, photo.height / sourceHeight);
-  const cropWidth = photo.width / scale;
-  const cropHeight = photo.height / scale;
+function drawPhoto(context, source, sourceWidth, sourceHeight, offsetY = 0, mirrored = false) {
+  const { width, height } = context.canvas;
+  const scale = Math.max(width / sourceWidth, height / sourceHeight);
+  const cropWidth = width / scale;
+  const cropHeight = height / scale;
+  context.save();
   if (mirrored) {
-    context.translate(photo.width, 0);
+    context.translate(width, 0);
     context.scale(-1, 1);
   }
   context.drawImage(source, (sourceWidth - cropWidth) / 2, offsetY + (sourceHeight - cropHeight) / 2,
-    cropWidth, cropHeight, 0, 0, photo.width, photo.height);
-  return photo;
-}
-
-function paintPhoto(context, photo, x, y) {
-  context.save();
-  if ('filter' in context) {
-    context.filter = filter.css;
-    context.drawImage(photo, x, y);
-  } else {
-    // Older browsers need pixel processing for canvas filters.
-    context.drawImage(fallbackPhoto(photo), x, y);
-  }
+    cropWidth, cropHeight, 0, 0, width, height);
   context.restore();
 }
 
-const fallbackCache = new WeakMap();
+function makePhoto(source, sourceWidth, sourceHeight, offsetY = 0, mirrored = false) {
+  const photo = newCanvas(frame.width, frame.height);
+  const context = photo.getContext('2d', { willReadFrequently: true });
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, photo.width, photo.height);
+  drawPhoto(context, source, sourceWidth, sourceHeight, offsetY, mirrored);
+  return photo;
+}
 
-function fallbackPhoto(photo) {
-  if (filter === filters[0]) return photo;
-  const variants = fallbackCache.get(photo) ?? new Map();
-  if (variants.has(filter)) return variants.get(filter);
-  const result = newCanvas(photo.width, photo.height);
-  const ctx = result.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(photo, 0, 0);
-  const pixels = ctx.getImageData(0, 0, photo.width, photo.height);
-  const { data } = pixels;
-  for (let i = 0; i < data.length; i += 4) {
-    const red = data[i];
-    const green = data[i + 1];
-    const blue = data[i + 2];
-    const gray = red * 0.2126 + green * 0.7152 + blue * 0.0722;
-    switch (filter.label) {
-      case 'B&W':
-        data[i] = data[i + 1] = data[i + 2] = (gray - 128) * 1.12 + 128;
-        break;
-      case 'Blush':
-        data[i] = red * 1.09 + 10;
-        data[i + 1] = green * 1.07;
-        data[i + 2] = blue * 1.1 + 7;
-        break;
-      case 'Sepia':
-        data[i] = red * .41 + green * .64 + blue * .16;
-        data[i + 1] = red * .30 + green * .64 + blue * .14;
-        data[i + 2] = red * .23 + green * .45 + blue * .24;
-        break;
-      case 'Lavender':
-        data[i] = red * .84 + blue * .23;
-        data[i + 1] = green * 1.06;
-        data[i + 2] = blue * .81 + red * .30;
-        break;
-      case 'Pop':
-        data[i] = (red - gray) * 1.55 + (gray - 128) * 1.16 + 128;
-        data[i + 1] = (green - gray) * 1.55 + (gray - 128) * 1.16 + 128;
-        data[i + 2] = (blue - gray) * 1.55 + (gray - 128) * 1.16 + 128;
-        break;
+const gradeCache = new WeakMap();
+
+function paintPhoto(context, photo, x, y, look = filter) {
+  let graded;
+  if (look.matrix && look.strength > 0) {
+    const cached = gradeCache.get(photo);
+    if (cached?.look === look) {
+      graded = cached.canvas;
+    } else {
+      graded = cached?.canvas ?? newCanvas(photo.width, photo.height);
+      gradePhoto(photo.getContext('2d'), graded.getContext('2d'), look.matrix);
+      gradeCache.set(photo, { canvas: graded, look });
     }
   }
-  ctx.putImageData(pixels, 0, 0);
-  variants.set(filter, result);
-  fallbackCache.set(photo, variants);
-  return result;
+  mixPhoto(context, photo, graded, look.strength, x, y);
+}
+
+const liveOriginal = newCanvas(frame.width, frame.height).getContext('2d', { willReadFrequently: true });
+const liveGrade = newCanvas(frame.width, frame.height).getContext('2d');
+const liveOutput = livePreview.getContext('2d');
+
+function drawLivePreview(time) {
+  if (video.videoWidth && time - liveDrawAt >= 38) {
+    drawPhoto(liveOriginal, video, video.videoWidth, video.videoHeight, 0, true);
+    gradePhoto(liveOriginal, liveGrade, filter.matrix);
+    mixPhoto(liveOutput, liveOriginal.canvas, liveGrade.canvas, filter.strength);
+    liveDrawAt = time;
+  }
+  liveAnimation = requestAnimationFrame(drawLivePreview);
+}
+
+function updateView() {
+  const last = photos.at(-1);
+  const gradedLive = Boolean(stream && filter.matrix && filter.strength > 0);
+  $('viewfinder').dataset.mode = stream ? 'live' : last ? 'photo' : 'standby';
+  video.hidden = !stream;
+  video.classList.toggle('graded-source', gradedLive);
+  video.setAttribute('aria-hidden', String(gradedLive));
+  livePreview.hidden = !gradedLive;
+  preview.hidden = Boolean(stream) || !last;
+
+  if (gradedLive && liveAnimation === null) {
+    liveAnimation = requestAnimationFrame(drawLivePreview);
+  } else if (!gradedLive && liveAnimation !== null) {
+    cancelAnimationFrame(liveAnimation);
+    liveAnimation = null;
+  }
+  if (!preview.hidden) paintPhoto(preview.getContext('2d'), last, 0, 0);
 }
 
 function renderStrip(canvas, exporting = false) {
@@ -183,7 +291,7 @@ function renderStrip(canvas, exporting = false) {
   context.fillStyle = paper.color;
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  for (let slot = 0; slot < poses.length; slot += 1) {
+  for (let slot = 0; slot < shotCount; slot += 1) {
     const y = frame.margin + slot * (frame.height + frame.gap);
     if (stripPhotos[slot]) {
       paintPhoto(context, stripPhotos[slot], frame.margin, y);
@@ -246,8 +354,15 @@ function selectSticker(sticker) {
   $('sticker-hint').hidden = Boolean(sticker);
   if (sticker) {
     sticker.element.setAttribute('aria-pressed', 'true');
-    $('sticker-size').value = sticker.size;
+    syncStickerControls(sticker);
   }
+}
+
+function syncStickerControls(sticker) {
+  $('sticker-size').value = sticker.size;
+  $('sticker-size-value').textContent = `${sticker.size}%`;
+  $('sticker-angle').value = sticker.angle;
+  $('sticker-angle-value').textContent = `${sticker.angle}°`;
 }
 
 function removeSticker(sticker) {
@@ -255,19 +370,27 @@ function removeSticker(sticker) {
   sticker.element.remove();
   stickers = stickers.filter(item => item !== sticker);
   selectSticker(null);
-  sticker.paletteButton.focus();
+  const focusTarget = sticker.paletteButton.isConnected ? sticker.paletteButton :
+    $('sticker-groups').querySelector('[aria-pressed="true"]');
+  focusTarget?.focus();
 }
 
-function addSticker(type, label, paletteButton) {
+function addSticker(type, label, paletteButton, copyOf = null) {
   const element = document.createElement('button');
-  const sticker = { type, size: 100, angle: 0, element, paletteButton };
+  const sticker = {
+    type, label, size: copyOf?.size ?? 100, angle: copyOf?.angle ?? 0, element, paletteButton,
+  };
   element.type = 'button';
   element.className = 'strip-sticker';
   element.setAttribute('aria-label', `${label} sticker. Use arrow keys to move.`);
   element.append(spriteCanvas(type));
   $('strip-stickers').append(element);
-  const position = stickerCount++ % 9;
-  placeSticker(sticker, position % 2 ? 500 : 105, 310 + position * 85);
+  if (copyOf) {
+    placeSticker(sticker, copyOf.x + 32, copyOf.y + 40);
+  } else {
+    const position = stickerCount++ % 9;
+    placeSticker(sticker, position % 2 ? 500 : 105, 310 + position * 85);
+  }
   stickers.push(sticker);
   selectSticker(sticker);
   element.focus({ preventScroll: true });
@@ -303,15 +426,28 @@ function addSticker(type, label, paletteButton) {
   });
 }
 
-for (const [type, label] of stickerTypes) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'sticker-option';
-  button.title = label;
-  button.setAttribute('aria-label', `Add ${label.toLowerCase()} sticker`);
-  button.append(spriteCanvas(type));
-  button.addEventListener('click', () => addSticker(type, label, button));
-  $('sticker-palette').append(button);
+for (const [group, collection] of Object.entries(stickerCollections)) {
+  const tab = document.createElement('button');
+  tab.type = 'button';
+  tab.className = 'choice-chip';
+  tab.textContent = group;
+  tab.setAttribute('aria-pressed', String(group === 'Faves'));
+  const options = collection.map(([type, label]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sticker-option';
+    button.title = label;
+    button.setAttribute('aria-label', `Add ${label.toLowerCase()} sticker`);
+    button.append(spriteCanvas(type));
+    button.addEventListener('click', () => addSticker(type, label, button));
+    return button;
+  });
+  tab.addEventListener('click', () => {
+    setPressed($('sticker-groups').children, tab);
+    $('sticker-palette').replaceChildren(...options);
+  });
+  $('sticker-groups').append(tab);
+  if (group === 'Faves') $('sticker-palette').append(...options);
 }
 
 $('sticker-size').addEventListener('input', event => {
@@ -319,12 +455,26 @@ $('sticker-size').addEventListener('input', event => {
   if (!sticker) return;
   sticker.size = Number(event.target.value);
   placeSticker(sticker, sticker.x, sticker.y);
+  syncStickerControls(sticker);
+});
+$('sticker-angle').addEventListener('input', event => {
+  const sticker = selectedSticker;
+  if (!sticker) return;
+  sticker.angle = Number(event.target.value);
+  placeSticker(sticker, sticker.x, sticker.y);
+  syncStickerControls(sticker);
 });
 $('rotate-sticker').addEventListener('click', () => {
   const sticker = selectedSticker;
   if (!sticker) return;
-  sticker.angle = (sticker.angle + 15) % 360;
+  sticker.angle += 15;
+  if (sticker.angle > 180) sticker.angle -= 360;
   placeSticker(sticker, sticker.x, sticker.y);
+  syncStickerControls(sticker);
+});
+$('duplicate-sticker').addEventListener('click', () => {
+  const sticker = selectedSticker;
+  if (sticker) addSticker(sticker.type, sticker.label, sticker.paletteButton, sticker);
 });
 $('remove-sticker').addEventListener('click', () => removeSticker(selectedSticker));
 $('strip-stickers').parentElement.addEventListener('pointerdown', event => {
@@ -359,13 +509,7 @@ $('open-help').addEventListener('click', () => $('help-dialog').showModal());
 
 function render() {
   const visiblePhotos = draftPhotos ?? photos;
-  const last = photos.at(-1);
-  const view = $('viewfinder');
-  view.dataset.mode = stream ? 'live' : last ? 'photo' : 'standby';
-  video.hidden = !stream;
-  video.style.filter = filter.css;
-  preview.hidden = Boolean(stream) || !last;
-  if (!preview.hidden) paintPhoto(preview.getContext('2d'), last, 0, 0);
+  updateView();
   $('camera-state').dataset.state = requesting ? 'busy' : stream ? 'live' : 'off';
   $('camera-state-text').textContent = requesting ? 'Connecting' : stream ? 'Camera on' : 'Camera off';
   $('shutter-label').textContent = draftPhotos ? 'Cancel capture' : requesting ? 'Cancel' : stream ? 'Take 3 photos' : 'Start camera';
@@ -373,8 +517,9 @@ function render() {
   $('shutter').disabled = loading;
   $('demo').disabled = loading || Boolean(draftPhotos);
   $('upload').disabled = loading || Boolean(draftPhotos);
-  $('upload-label').textContent = photoSource === 'upload' && photos.length === poses.length ? 'Replace photos' : 'Add photos';
-  $('shot-total').textContent = `${visiblePhotos.length} / ${poses.length} photos`;
+  for (const button of $('vibe-options').children) button.disabled = Boolean(draftPhotos);
+  $('upload-label').textContent = photoSource === 'upload' && photos.length === shotCount ? 'Replace photos' : 'Add photos';
+  $('shot-total').textContent = `${visiblePhotos.length} / ${shotCount} photos`;
   $('save-strip').disabled = !photos.length || Boolean(draftPhotos);
   $('print-strip').disabled = !photos.length || Boolean(draftPhotos);
   renderStrip(strip);
@@ -386,6 +531,10 @@ function releaseCamera() {
   draftPhotos = null;
   const previous = stream;
   stream = null;
+  if (liveAnimation !== null) {
+    cancelAnimationFrame(liveAnimation);
+    liveAnimation = null;
+  }
   for (const track of previous?.getTracks() ?? []) track.stop();
   video.srcObject = null;
   $('pose').hidden = true;
@@ -456,6 +605,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function capture() {
   const epoch = cameraEpoch;
+  const poses = nextPoses();
   draftPhotos = [];
   $('pose').hidden = false;
   render();
@@ -507,6 +657,16 @@ function loadImage(url) {
   return image.decode().then(() => image);
 }
 
+async function renderFilterThumbs() {
+  const sample = await loadImage('assets/demo-poses.webp');
+  const source = newCanvas(132, 76);
+  drawPhoto(source.getContext('2d', { willReadFrequently: true }), sample, sample.naturalWidth,
+    Math.floor(sample.naturalHeight / shotCount));
+  filterThumbs.forEach((thumb, index) => {
+    paintPhoto(thumb.getContext('2d'), source, 0, 0, filters[index]);
+  });
+}
+
 $('demo').addEventListener('click', async () => {
   releaseCamera();
   loading = true;
@@ -514,8 +674,9 @@ $('demo').addEventListener('click', async () => {
   render();
   try {
     const sample = await loadImage('assets/demo-poses.webp');
-    const height = Math.floor(sample.naturalHeight / poses.length);
-    const demoPhotos = poses.map((_, index) => makePhoto(sample, sample.naturalWidth, height, index * height));
+    const height = Math.floor(sample.naturalHeight / shotCount);
+    const demoPhotos = Array.from({ length: shotCount }, (_, index) =>
+      makePhoto(sample, sample.naturalWidth, height, index * height));
     commitPhotos(demoPhotos, 'demo');
   } catch {
     announce('camera-message', 'The demo photos couldn’t load. Try again or add your own.');
@@ -535,8 +696,8 @@ $('photo-files').addEventListener('change', async event => {
   announce('camera-message', '');
   render();
 
-  const existing = photoSource === 'upload' && photos.length < poses.length ? photos : [];
-  const selected = files.slice(0, poses.length - existing.length);
+  const existing = photoSource === 'upload' && photos.length < shotCount ? photos : [];
+  const selected = files.slice(0, shotCount - existing.length);
   const decoded = await Promise.allSettled(selected.map(async file => {
     const url = URL.createObjectURL(file);
     try {
@@ -591,4 +752,8 @@ $('print-strip').addEventListener('click', async () => {
 });
 
 render();
+syncFilterControl();
+void renderFilterThumbs().catch(() => {
+  // The labels and effects still work when the sample image is unavailable.
+});
 void document.fonts.ready.then(() => renderStrip(strip));

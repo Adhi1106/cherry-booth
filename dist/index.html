@@ -19,9 +19,16 @@
           <span class="brand-icon" data-icon="cherries" aria-hidden="true"></span>
           <span>cherry<span class="wordmark-accent"> booth</span></span>
         </div>
-        <button class="button help-button" id="open-help" type="button">
-          <span data-icon="help" aria-hidden="true"></span> How to use
-        </button>
+        <div class="header-actions">
+          <div class="theme-switch" id="theme-switch" role="group" aria-label="Appearance">
+            <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+            <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+            <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
+          </div>
+          <button class="button help-button" id="open-help" type="button">
+            <span data-icon="help" aria-hidden="true"></span> How to use
+          </button>
+        </div>
       </div>
     </header>
 
@@ -45,6 +52,7 @@
             <div class="camera-body">
               <div class="viewfinder" id="viewfinder">
                 <video id="camera-video" autoplay muted playsinline hidden aria-label="Live camera preview"></video>
+                <canvas id="live-photo" width="548" height="366" hidden role="img" aria-label="Live camera preview with filter"></canvas>
                 <canvas id="last-photo" width="548" height="366" hidden role="img" aria-label="Most recent photo"></canvas>
                 <span class="finder-corner top-left" aria-hidden="true"></span>
                 <span class="finder-corner top-right" aria-hidden="true"></span>
@@ -71,6 +79,10 @@
               </div>
               <p class="camera-message" id="camera-message" role="status" hidden></p>
             </div>
+            <div class="vibe-controls">
+              <h3 id="vibe-label">What’s your vibe?</h3>
+              <div class="vibe-options" id="vibe-options" role="group" aria-labelledby="vibe-label"></div>
+            </div>
           </section>
 
           <section class="panel filters-panel" aria-labelledby="filter-title">
@@ -79,6 +91,11 @@
               <span class="heading-note">Applies to all photos</span>
             </div>
             <div class="filters" id="filters" role="group" aria-label="Photo filter"></div>
+            <div class="intensity-controls">
+              <label for="filter-strength">Filter intensity</label>
+              <input id="filter-strength" type="range" min="0" max="100" value="0" disabled>
+              <output id="filter-value" for="filter-strength">Original</output>
+            </div>
           </section>
         </div>
 
@@ -104,12 +121,17 @@
               <button class="editor-tab" id="paper-tab" type="button" role="tab" aria-selected="false" aria-controls="paper-panel" tabindex="-1"><span data-icon="paper" aria-hidden="true"></span> Paper</button>
             </div>
             <div class="editor-content" id="stickers-panel" role="tabpanel" aria-labelledby="stickers-tab">
+              <div class="sticker-groups" id="sticker-groups" role="group" aria-label="Sticker collection"></div>
               <div class="sticker-palette" id="sticker-palette" role="group" aria-label="Add a sticker"></div>
               <p class="editor-hint" id="sticker-hint">Pick a sticker, then drag it on your strip.</p>
               <div class="sticker-controls" id="sticker-controls" hidden>
-                <label class="size-control"><span>Size</span> <input id="sticker-size" type="range" min="36" max="190" value="90"></label>
-                <button type="button" class="icon-button" id="rotate-sticker" aria-label="Rotate selected sticker" title="Rotate sticker"><span data-icon="rotate" aria-hidden="true"></span></button>
-                <button type="button" class="icon-button" id="remove-sticker" aria-label="Remove selected sticker" title="Remove sticker"><span data-icon="close" aria-hidden="true"></span></button>
+                <label class="sticker-adjustment"><span>Size</span> <input id="sticker-size" type="range" min="45" max="240" value="100"><output id="sticker-size-value" for="sticker-size">100%</output></label>
+                <label class="sticker-adjustment"><span>Rotate</span> <input id="sticker-angle" type="range" min="-180" max="180" value="0"><output id="sticker-angle-value" for="sticker-angle">0°</output></label>
+                <div class="sticker-edit-actions">
+                  <button type="button" class="icon-button" id="rotate-sticker" aria-label="Rotate selected sticker by 15 degrees" title="Rotate 15°"><span data-icon="rotate" aria-hidden="true"></span></button>
+                  <button type="button" class="icon-button" id="duplicate-sticker" aria-label="Duplicate selected sticker" title="Duplicate sticker"><span data-icon="copy" aria-hidden="true"></span></button>
+                  <button type="button" class="icon-button" id="remove-sticker" aria-label="Remove selected sticker" title="Remove sticker"><span data-icon="close" aria-hidden="true"></span></button>
+                </div>
               </div>
             </div>
             <div class="editor-content paper-controls" id="paper-panel" role="tabpanel" aria-labelledby="paper-tab" hidden>
@@ -136,8 +158,8 @@
       <form method="dialog"><button class="icon-button" type="submit" aria-label="Close instructions"><span data-icon="close" aria-hidden="true"></span></button></form>
     </div>
     <ol>
-      <li>Start your camera and take three poses. You can also add photos or try the demo.</li>
-      <li>Choose a filter, drag stickers onto the strip, or change the paper and caption.</li>
+      <li>Pick your vibe and start the camera for three pose prompts. You can also add photos or try the demo.</li>
+      <li>Set your filter intensity, drag stickers onto the strip, or change the paper and caption.</li>
       <li>Save a PNG or print a 2 × 4.5 inch strip.</li>
     </ol>
   </dialog>
