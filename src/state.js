@@ -1,6 +1,6 @@
 import { filters } from './filters.js';
 import { createHistory } from './history.js';
-import { defaultLayout } from './layout.js';
+import { defaultLayout, moveStickers } from './layout.js';
 import { papers } from './options.js';
 import { drawCrop, shelvePhoto } from './photo.js';
 
@@ -24,7 +24,7 @@ delete state.strengths;
 // Things that describe the page rather than the strip, and are never saved or undone.
 export const session = {
   draftPhotos: null, selectedSticker: null, selectedFrame: null, stickerCount: 0, nextStickerId: 1,
-  stream: null, requesting: false, capturing: false, loading: false,
+  stream: null, requesting: false, capturing: false, loading: false, retakeIndex: null,
 };
 
 export const history = createHistory();
@@ -85,8 +85,10 @@ export function nextStickerId() {
 export function restore(snap) {
   const { photos, stickers, strengths, ...rest } = snap;
   Object.assign(state, rest);
-  state.photos = photos.map(({ photo, crop }) => {
+  const { slots } = state.layout;
+  state.photos = photos.slice(0, slots.length).map(({ photo, crop }, index) => {
     photo.crop = { ...crop };
+    photo.frame = { width: slots[index].width, height: slots[index].height };
     drawCrop(photo);
     return photo;
   });
@@ -102,4 +104,22 @@ export function undo() {
   hooks.save();
   hooks.changed();
   return true;
+}
+
+// Switches the sheet. Photos keep their order and crop and are re-cut for their new frames;
+// ones beyond the new shot count leave the strip. Stickers keep their relative place.
+export function applyLayout(layout) {
+  const from = state.layout;
+  if (from === layout) return 0;
+  const dropped = Math.max(0, state.photos.length - layout.slots.length);
+  state.stickers = moveStickers(state.stickers, from.sheet, layout.sheet);
+  state.layout = layout;
+  state.photos = state.photos.slice(0, layout.slots.length);
+  state.photos.forEach((photo, index) => {
+    const { width, height } = layout.slots[index];
+    photo.frame = { width, height };
+    drawCrop(photo);
+  });
+  session.selectedFrame = null;
+  return dropped;
 }

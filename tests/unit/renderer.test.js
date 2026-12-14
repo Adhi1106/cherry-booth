@@ -67,6 +67,19 @@ describe('strip renderer', () => {
     expect(near(pixel(preview, x, y), [0xf4, 0xe8, 0xe6, 255])).toBe(false);
   });
 
+  it.each(layouts.map(item => [item.id, item]))('draws every slot of the %s layout at 2x', (_, item) => {
+    const photos = item.slots.map(slot => makePhoto(solid(800, 800, '#00ff00'), slot));
+    const canvas = createCanvas(item.sheet.width * photoScale, item.sheet.height * photoScale);
+    renderStrip(canvas, { ...base(), layout: item, photos }, { exporting: true });
+    for (const slot of item.slots) {
+      const [x, y] = centre(slot);
+      expect(near(pixel(canvas, x * photoScale, y * photoScale), [0, 255, 0, 255])).toBe(true);
+      expect(near(pixel(canvas, (slot.x + 2) * photoScale, (slot.y + 2) * photoScale), [0, 255, 0, 255])).toBe(true);
+      expect(near(pixel(canvas, (slot.x + slot.width - 2) * photoScale, (slot.y + slot.height - 2) * photoScale), [0, 255, 0, 255])).toBe(true);
+    }
+    expect(near(pixel(canvas, 4, 4), [0xff, 0xfa, 0xf4, 255])).toBe(true);
+  });
+
   it('ignores stickers it has no sprite for', () => {
     expect(() => draw({ ...base(), stickers: [{ type: 'nope', x: 10, y: 10, size: 50, angle: 0 }] })).not.toThrow();
   });

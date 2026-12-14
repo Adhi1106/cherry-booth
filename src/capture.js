@@ -49,6 +49,7 @@ export async function capture(retakeIndex = null) {
   const poses = recentPoses.slice(0, single ? 1 : slots.length);
   const shots = [];
   session.capturing = true;
+  session.retakeIndex = retakeIndex;
   session.draftPhotos = single ? null : shots;
   $('pose').hidden = false;
   render();

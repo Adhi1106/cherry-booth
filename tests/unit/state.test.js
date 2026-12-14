@@ -75,3 +75,39 @@ describe('editor state', () => {
     }
   });
 });
+
+describe('layout changes', () => {
+  it('re-cuts photos for the new frames, drops the overflow and undoes in one step', async () => {
+    const { applyLayout } = await import('../../src/state.js');
+    const { layouts, photoScale } = await import('../../src/layout.js');
+    const [strip3, strip4, grid4, polaroid] = layouts;
+    restore({ ...blankState(), layout: strip4 });
+    state.photos = strip4.slots.map(slot => makePhoto(solid(900, 700, '#456'), slot, { zoom: 1.5, x: 0.5, y: 0 }));
+    state.stickers = [{ id: 1, type: 'heart', label: 'Heart', x: 300, y: 900, size: 100, angle: 0 }];
+    const original = [...state.photos];
+
+    checkpoint();
+    expect(applyLayout(grid4)).toBe(0);
+    expect(state.photos).toEqual(original);
+    for (const [index, item] of state.photos.entries()) {
+      expect(item.canvas.width).toBe(grid4.slots[index].width * photoScale);
+      expect(item.canvas.height).toBe(grid4.slots[index].height * photoScale);
+      expect(item.crop).toEqual({ zoom: 1.5, x: 0.5, y: 0 });
+    }
+    expect(state.stickers[0].x).toBeCloseTo(500, 5);
+
+    checkpoint();
+    expect(applyLayout(polaroid)).toBe(3);
+    expect(state.photos).toEqual([original[0]]);
+    expect(applyLayout(polaroid)).toBe(0);
+
+    undo();
+    expect(state.layout).toBe(grid4);
+    expect(state.photos).toEqual(original);
+    undo();
+    expect(state.layout).toBe(strip4);
+    expect(state.photos[3].canvas.height).toBe(strip4.slots[3].height * photoScale);
+    expect(state.stickers[0]).toMatchObject({ x: 300, y: 900 });
+    restore({ ...blankState(), layout: strip3 });
+  });
+});

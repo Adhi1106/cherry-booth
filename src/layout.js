@@ -8,6 +8,15 @@ function column(count, { x, y, width, height, gap }) {
   return Array.from({ length: count }, (_, index) => ({ x, y: y + index * (height + gap), width, height }));
 }
 
+function grid(columns, rows, { x, y, width, height, gap }) {
+  return Array.from({ length: columns * rows }, (_, index) => ({
+    x: x + (index % columns) * (width + gap), y: y + Math.floor(index / columns) * (height + gap), width, height,
+  }));
+}
+
+// A layout says how big the sheet is, where each photo goes, where the footer mark, caption
+// and date sit, how wide the preview is drawn on screen (CSS px) and how big it prints (inches).
+// Shot count is the number of slots.
 export const layouts = [
   {
     id: 'strip3',
@@ -17,7 +26,52 @@ export const layouts = [
     mark: { x: 270, y: 1184, size: 60 },
     caption: { x: 300, y: 1272, size: 47, maxWidth: 540 },
     date: { x: 300, y: 1316, size: 27, maxWidth: 540 },
+    preview: 163,
     print: { width: 2, height: 4.5 },
+  },
+  {
+    id: 'strip4',
+    name: '4-photo strip',
+    sheet: { width: 600, height: 1800 },
+    slots: column(4, { x: 26, y: 26, width: 548, height: 384, gap: 22 }),
+    mark: { x: 273, y: 1640, size: 54 },
+    caption: { x: 300, y: 1724, size: 47, maxWidth: 540 },
+    date: { x: 300, y: 1768, size: 27, maxWidth: 540 },
+    preview: 140,
+    print: { width: 2, height: 6 },
+  },
+  {
+    id: 'grid4',
+    name: '2 × 2 grid',
+    sheet: { width: 1000, height: 1250 },
+    slots: grid(2, 2, { x: 28, y: 28, width: 460, height: 506, gap: 24 }),
+    mark: { x: 470, y: 1076, size: 60 },
+    caption: { x: 500, y: 1166, size: 50, maxWidth: 920 },
+    date: { x: 500, y: 1214, size: 28, maxWidth: 920 },
+    preview: 250,
+    print: { width: 4, height: 5 },
+  },
+  {
+    id: 'polaroid',
+    name: 'Single polaroid',
+    sheet: { width: 800, height: 960 },
+    slots: [{ x: 44, y: 44, width: 712, height: 712 }],
+    mark: { x: 374, y: 766, size: 52 },
+    caption: { x: 400, y: 856, size: 52, maxWidth: 700 },
+    date: { x: 400, y: 912, size: 28, maxWidth: 700 },
+    preview: 250,
+    print: { width: 3.5, height: 4.2 },
+  },
+  {
+    id: 'story',
+    name: '9:16 story',
+    sheet: { width: 720, height: 1280 },
+    slots: column(2, { x: 28, y: 28, width: 664, height: 516, gap: 20 }),
+    mark: { x: 331, y: 1090, size: 58 },
+    caption: { x: 360, y: 1180, size: 50, maxWidth: 650 },
+    date: { x: 360, y: 1230, size: 28, maxWidth: 650 },
+    preview: 200,
+    print: { width: 2.25, height: 4 },
   },
 ];
 
@@ -61,4 +115,22 @@ export function clampToSheet(sheet, { size, angle }, x, y) {
   const radians = angle * Math.PI / 180;
   const half = size * (Math.abs(Math.cos(radians)) + Math.abs(Math.sin(radians))) / 2;
   return { x: clamp(x, half, sheet.width - half), y: clamp(y, half, sheet.height - half) };
+}
+
+// Where the nth freshly added sticker lands: down the two sides of the sheet in turn.
+export function stickerSpot(sheet, position) {
+  return {
+    x: sheet.width * (position % 2 ? 0.833 : 0.175),
+    y: sheet.height * (0.23 + (position % 9) * 0.063),
+  };
+}
+
+// Carries stickers from one sheet to another, keeping their relative place and all of
+// each one on the new sheet.
+export function moveStickers(stickers, from, to) {
+  return stickers.map(sticker => {
+    const size = Math.min(sticker.size, Math.floor(Math.min(to.width, to.height) * 0.6));
+    const moved = { ...sticker, size };
+    return { ...moved, ...clampToSheet(to, moved, sticker.x * to.width / from.width, sticker.y * to.height / from.height) };
+  });
 }

@@ -136,6 +136,9 @@ export function initPersistence() {
   $('print-strip').addEventListener('click', async () => {
     const output = await exportStrip();
     const image = $('print-image');
+    const { print } = state.layout;
+    image.style.setProperty('--print-width', `${print.width}in`);
+    image.style.setProperty('--print-height', `${print.height}in`);
     image.src = output.toDataURL('image/png');
     await image.decode();
     window.print();

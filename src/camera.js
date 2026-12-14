@@ -25,6 +25,19 @@ const liveOriginal = newCanvas(livePreview.width, livePreview.height).getContext
 const liveGrade = newCanvas(livePreview.width, livePreview.height).getContext('2d');
 const liveOutput = livePreview.getContext('2d');
 
+// The viewfinder shows the shape of the frame the next photo will fill.
+function sizeViewfinder() {
+  const slot = state.layout.slots[session.retakeIndex ?? Math.min(session.draftPhotos?.length ?? 0, state.layout.slots.length - 1)];
+  const width = 548;
+  const height = Math.round(width * slot.height / slot.width);
+  if (livePreview.height === height) return;
+  for (const canvas of [livePreview, preview, liveOriginal.canvas, liveGrade.canvas]) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  $('viewfinder').style.setProperty('--frame-ratio', `${slot.width} / ${slot.height}`);
+}
+
 function drawLivePreview(time) {
   if (video.videoWidth && time - liveDrawAt >= 38) {
     drawPhoto(liveOriginal, video, video.videoWidth, video.videoHeight, 0, mirrored);
@@ -45,6 +58,7 @@ function stopLivePreview() {
 export function syncCamera() {
   const { stream, requesting } = session;
   const { filter } = state;
+  sizeViewfinder();
   const last = state.photos.at(-1);
   const gradedLive = Boolean(stream && filter.matrix && filter.strength > 0);
   $('viewfinder').dataset.mode = stream ? 'live' : last ? 'photo' : 'standby';
@@ -156,6 +170,7 @@ export function releaseCamera() {
   cameraEpoch += 1;
   session.requesting = false;
   session.capturing = false;
+  session.retakeIndex = null;
   session.draftPhotos = null;
   const previous = session.stream;
   session.stream = null;

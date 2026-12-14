@@ -6,6 +6,7 @@ import { $, announce, setPressed } from './dom.js';
 import { filters, paintPhoto } from './filters.js';
 import { initGallery } from './gallery.js';
 import { demoUrl, initImports } from './imports.js';
+import { layouts } from './layout.js';
 import { papers, poseIdeas } from './options.js';
 import { initPersistence, restoreSession, syncExportButtons } from './persistence.js';
 import { drawPhoto, loadImage } from './photo.js';
@@ -14,7 +15,7 @@ import { initPhotoEdit, selectFrame, syncFrames } from './photo-edit.js';
 import { renderStrip } from './renderer.js';
 import { playShutter, primeSound } from './sound.js';
 import { spriteCanvas } from './sprites.js';
-import { blankState, checkpoint, history, isBlank, isBusy, restore, session, setStateHooks, state, undo } from './state.js';
+import { applyLayout, blankState, checkpoint, history, isBlank, isBusy, restore, session, setStateHooks, state, undo } from './state.js';
 import { initStickers, selectSticker, syncStickers } from './stickers.js';
 import { onRender, render } from './view.js';
 
@@ -38,6 +39,65 @@ for (const label of [...Object.keys(poseIdeas), 'Mixed vibe']) {
     setPressed($('vibe-options').children, button);
   });
   $('vibe-options').append(button);
+}
+
+// ---- Layout --------------------------------------------------------------------------
+
+function layoutThumb(layout) {
+  const height = 116;
+  const scale = height / layout.sheet.height;
+  const canvas = newCanvas(Math.round(layout.sheet.width * scale), height);
+  const context = canvas.getContext('2d');
+  canvas.setAttribute('aria-hidden', 'true');
+  context.fillStyle = '#fffaf4';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = '#68364f';
+  context.lineWidth = 2;
+  context.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+  context.fillStyle = '#f77aa9';
+  for (const slot of layout.slots) {
+    context.fillRect(Math.round(slot.x * scale) + 1, Math.round(slot.y * scale) + 1,
+      Math.round(slot.width * scale) - 1, Math.round(slot.height * scale) - 1);
+  }
+  return canvas;
+}
+
+const layoutButtons = layouts.map(layout => {
+  const button = document.createElement('button');
+  const count = layout.slots.length;
+  button.type = 'button';
+  button.className = 'layout-option';
+  button.dataset.layout = layout.id;
+  button.setAttribute('aria-label', `${layout.name}, ${count} ${count === 1 ? 'photo' : 'photos'}`);
+  button.append(layoutThumb(layout), layout.name);
+  button.addEventListener('click', () => {
+    if (state.layout === layout || isBusy()) return;
+    checkpoint();
+    const dropped = applyLayout(layout);
+    render();
+    announce('strip-note', dropped
+      ? `${layout.name} holds ${count} ${count === 1 ? 'photo' : 'photos'}, so ${dropped} came off. Undo brings ${dropped === 1 ? 'it' : 'them'} back.`
+      : '');
+    announce('strip-message', `Layout: ${layout.name}.`);
+  });
+  $('layout-options').append(button);
+  return button;
+});
+
+function syncLayout() {
+  const { layout } = state;
+  const { sheet } = layout;
+  if (strip.width !== sheet.width || strip.height !== sheet.height) {
+    strip.width = sheet.width;
+    strip.height = sheet.height;
+  }
+  const paperPreview = $('paper-preview');
+  paperPreview.style.setProperty('--sheet-ratio', `${sheet.width} / ${sheet.height}`);
+  paperPreview.style.setProperty('--preview-width', `${layout.preview}px`);
+  layoutButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.layout === layout.id));
+    button.disabled = isBusy();
+  });
 }
 
 // ---- Timer and sound -----------------------------------------------------------------
@@ -210,7 +270,7 @@ function syncBooth() {
   const total = state.layout.slots.length;
   const busy = isBusy();
   $('shutter-label').textContent = capturing ? 'Cancel capture' : requesting ? 'Cancel'
-    : stream ? `Take ${total} photos` : 'Start camera';
+    : stream ? `Take ${total} ${total === 1 ? 'photo' : 'photos'}` : 'Start camera';
   $('shutter').disabled = loading;
   $('demo').disabled = busy;
   $('upload').disabled = busy;
@@ -263,6 +323,7 @@ setStateHooks({ changed: syncHistory });
 onRender(() => {
   if (session.selectedFrame !== null && !state.photos[session.selectedFrame]) session.selectedFrame = null;
 });
+onRender(syncLayout);
 onRender(syncChoices);
 onRender(syncCamera);
 onRender(syncBooth);

@@ -98,6 +98,7 @@ test('adds, moves and removes a sticker drawn on the canvas', async ({ page }) =
   expect(await stripPixel(page, 215, 310)).not.toEqual(blank);
 
   // Dragging with the pointer moves the drawing too.
+  await handle.scrollIntoViewIfNeeded();
   const box = await handle.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();

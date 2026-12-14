@@ -1,5 +1,5 @@
 import { $, setPressed } from './dom.js';
-import { clampToSheet } from './layout.js';
+import { clampToSheet, stickerSpot } from './layout.js';
 import { stickerCollections } from './options.js';
 import { spriteCanvas, sprites } from './sprites.js';
 import { checkpoint, nextStickerId, session, state, touch } from './state.js';
@@ -127,11 +127,9 @@ export function syncStickers() {
 function addSticker(type, label, paletteButton, copyOf = null) {
   if (!sprites[type]) return;
   checkpoint();
-  const position = copyOf ? null : session.stickerCount++ % 9;
+  const spot = copyOf ? { x: copyOf.x + 32, y: copyOf.y + 40 } : stickerSpot(state.layout.sheet, session.stickerCount++);
   const sticker = { id: nextStickerId(), type, label, size: copyOf?.size ?? 100, angle: copyOf?.angle ?? 0, x: 0, y: 0 };
-  moveSticker(sticker,
-    copyOf ? copyOf.x + 32 : position % 2 ? 500 : 105,
-    copyOf ? copyOf.y + 40 : 310 + position * 85);
+  moveSticker(sticker, spot.x, spot.y);
   state.stickers.push(sticker);
   if (paletteButton) paletteButtons.set(sticker.id, paletteButton);
   selectSticker(sticker);

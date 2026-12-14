@@ -97,3 +97,39 @@ describe('layout geometry', () => {
     expect(turned.x).toBeCloseTo(100 * Math.SQRT2 / 2, 5);
   });
 });
+
+describe('switching layouts', () => {
+  it('ships the five layouts with the right shot counts', () => {
+    expect(layouts.map(layout => [layout.id, layout.slots.length])).toEqual([
+      ['strip3', 3], ['strip4', 4], ['grid4', 4], ['polaroid', 1], ['story', 2],
+    ]);
+    const story = layouts.find(layout => layout.id === 'story');
+    expect(story.sheet.width / story.sheet.height).toBeCloseTo(9 / 16, 5);
+  });
+
+  it('keeps every sticker wholly on every sheet', async () => {
+    const { moveStickers } = await import('../../src/layout.js');
+    const stickers = [
+      { id: 1, type: 'heart', x: 50, y: 50, size: 100, angle: 0 },
+      { id: 2, type: 'bow', x: 550, y: 1300, size: 240, angle: 45 },
+      { id: 3, type: 'star', x: 300, y: 675, size: 45, angle: -90 },
+    ];
+    for (const from of layouts) {
+      for (const to of layouts) {
+        const moved = moveStickers(stickers, from.sheet, to.sheet);
+        expect(moved.map(sticker => sticker.id)).toEqual([1, 2, 3]);
+        for (const sticker of moved) {
+          const radians = sticker.angle * Math.PI / 180;
+          const half = sticker.size * (Math.abs(Math.cos(radians)) + Math.abs(Math.sin(radians))) / 2;
+          expect(sticker.x - half).toBeGreaterThanOrEqual(-1e-6);
+          expect(sticker.y - half).toBeGreaterThanOrEqual(-1e-6);
+          expect(sticker.x + half).toBeLessThanOrEqual(to.sheet.width + 1e-6);
+          expect(sticker.y + half).toBeLessThanOrEqual(to.sheet.height + 1e-6);
+        }
+      }
+    }
+    const centre = moveStickers([stickers[2]], layouts[0].sheet, layouts[2].sheet)[0];
+    expect(centre.x).toBeCloseTo(500, 5);
+    expect(centre.y).toBeCloseTo(625, 5);
+  });
+});
