@@ -145,13 +145,25 @@ function adjustSticker(key, change) {
   render();
 }
 
+const collectionTabs = new Map();
+
+// Shows one sticker collection in the palette.
+export function showCollection(name) {
+  const entry = collectionTabs.get(name);
+  if (!entry) return;
+  setPressed($('sticker-groups').children, entry.tab);
+  $('sticker-palette').replaceChildren(...entry.options);
+  const groups = $('sticker-groups');
+  groups.scrollLeft = Math.max(0, entry.tab.offsetLeft - groups.offsetLeft - 8);
+}
+
 export function initStickers() {
   for (const [group, collection] of Object.entries(stickerCollections)) {
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = 'choice-chip';
     tab.textContent = group;
-    tab.setAttribute('aria-pressed', String(group === 'Faves'));
+    tab.setAttribute('aria-pressed', 'false');
     const options = collection.map(([type, label]) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -162,13 +174,11 @@ export function initStickers() {
       button.addEventListener('click', () => addSticker(type, label, button));
       return button;
     });
-    tab.addEventListener('click', () => {
-      setPressed($('sticker-groups').children, tab);
-      $('sticker-palette').replaceChildren(...options);
-    });
+    collectionTabs.set(group, { tab, options });
+    tab.addEventListener('click', () => showCollection(group));
     $('sticker-groups').append(tab);
-    if (group === 'Faves') $('sticker-palette').append(...options);
   }
+  showCollection('Faves');
 
   $('sticker-size').addEventListener('input', event =>
     adjustSticker('sticker-size', sticker => { sticker.size = Number(event.target.value); }));

@@ -1,6 +1,6 @@
 import { newCanvas } from './canvas.js';
 
-const colors = {
+const baseColors = {
   o: '#68344e',
   r: '#d83668',
   p: '#f77aa9',
@@ -214,8 +214,23 @@ export const sprites = {
   ],
 };
 
+// Theme packs bring their own colours. Their sprites are named "<pack>:<id>".
+const palettes = {};
+export const spriteLabels = {};
+
+export function registerPack(prefix, pack) {
+  for (const [id, { label, rows }] of Object.entries(pack.sprites)) {
+    const key = `${prefix}:${id}`;
+    sprites[key] = rows;
+    palettes[key] = pack.palette;
+    spriteLabels[key] = label;
+  }
+}
+
 export function drawSprite(context, sprite, x, y, size) {
   const rows = sprites[sprite];
+  if (!rows) return;
+  const colors = palettes[sprite] ?? baseColors;
   const columns = Math.max(...rows.map(row => row.length));
   const unit = size / Math.max(rows.length, columns);
   const left = x + (size - columns * unit) / 2;

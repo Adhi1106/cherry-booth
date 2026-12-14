@@ -15,8 +15,10 @@ import { initPhotoEdit, selectFrame, syncFrames } from './photo-edit.js';
 import { renderStrip } from './renderer.js';
 import { playShutter, primeSound } from './sound.js';
 import { spriteCanvas } from './sprites.js';
-import { applyLayout, blankState, checkpoint, history, isBlank, isBusy, restore, session, setStateHooks, state, undo } from './state.js';
-import { initStickers, selectSticker, syncStickers } from './stickers.js';
+import { applyLayout, applyTheme, blankState, checkpoint, history, isBlank, isBusy, restore, session, setStateHooks, state, undo } from './state.js';
+import { initStickers, selectSticker, showCollection, syncStickers } from './stickers.js';
+import { loadFont } from './themes/fonts.js';
+import { findFont, findFrame, fonts, frames, themes } from './themes/index.js';
 import { onRender, render } from './view.js';
 
 const strip = $('strip-canvas');
@@ -39,6 +41,76 @@ for (const label of [...Object.keys(poseIdeas), 'Mixed vibe']) {
     setPressed($('vibe-options').children, button);
   });
   $('vibe-options').append(button);
+}
+
+// ---- Aesthetics ----------------------------------------------------------------------
+
+const thumbLayout = layouts[0];
+const themeButtons = themes.map(theme => {
+  const button = document.createElement('button');
+  const thumb = newCanvas(120, 270);
+  thumb.setAttribute('aria-hidden', 'true');
+  button.type = 'button';
+  button.className = 'theme-option';
+  button.dataset.theme = theme.id;
+  button.append(thumb, theme.name);
+  button.addEventListener('click', () => {
+    if (isBusy()) return;
+    checkpoint();
+    applyTheme(theme);
+    showCollection(theme.name);
+    render();
+    announce('strip-message', `${theme.name} look applied. Undo takes it off.`);
+  });
+  $('theme-options').append(button);
+  return button;
+});
+
+// Each thumbnail is a real render of the look: its paper, frame, filter and two stickers.
+function renderThemeThumbs(samples = []) {
+  themes.forEach((theme, index) => {
+    const filter = filters.find(option => option.label === theme.filter) ?? filters[0];
+    const ids = Object.keys(theme.pack.sprites);
+    renderStrip(themeButtons[index].firstChild, {
+      layout: thumbLayout, photos: samples, plain: true, caption: '', showDate: false, takenAt: null,
+      paper: papers.find(option => option.name === theme.paper) ?? papers[0],
+      filter: { ...filter, strength: filter.matrix ? theme.strength : 0 },
+      frame: findFrame(theme.frame), font: findFont(theme.font),
+      stickers: [
+        { type: `${theme.id}:${ids[0]}`, x: 120, y: 400, size: 170, angle: -10 },
+        { type: `${theme.id}:${ids[1]}`, x: 480, y: 790, size: 170, angle: 10 },
+      ],
+    }, { exporting: true });
+  });
+}
+
+for (const [select, options, apply] of [
+  [$('caption-font'), fonts, option => { state.font = option; }],
+  [$('frame-style'), frames, option => { state.frame = option; }],
+]) {
+  for (const option of options) select.add(new Option(option.name, option.id));
+  select.addEventListener('change', () => {
+    checkpoint();
+    apply(options.find(option => option.id === select.value));
+    render();
+  });
+}
+
+let wantedFont = null;
+function syncTheme() {
+  themeButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.theme === state.theme));
+    button.disabled = isBusy();
+  });
+  $('caption-font').value = state.font.id;
+  $('frame-style').value = state.frame.id;
+  // A theme font is fetched the first time it is needed, then the strip is drawn again.
+  if (wantedFont !== state.font) {
+    wantedFont = state.font;
+    void loadFont(state.font).then(() => {
+      if (wantedFont === state.font) render();
+    });
+  }
 }
 
 // ---- Layout --------------------------------------------------------------------------
@@ -153,9 +225,15 @@ const filterThumbs = filters.map((option, index) => {
 
 async function renderFilterThumbs() {
   const sample = await loadImage(demoUrl);
+  const height = Math.floor(sample.naturalHeight / 3);
+  renderThemeThumbs([0, 1, 2].map(index => {
+    const canvas = newCanvas(220, 147);
+    canvas.getContext('2d', { willReadFrequently: true })
+      .drawImage(sample, 0, index * height, sample.naturalWidth, height, 0, 0, 220, 147);
+    return { canvas };
+  }));
   const source = newCanvas(132, 76);
-  drawPhoto(source.getContext('2d', { willReadFrequently: true }), sample, sample.naturalWidth,
-    Math.floor(sample.naturalHeight / 3));
+  drawPhoto(source.getContext('2d', { willReadFrequently: true }), sample, sample.naturalWidth, height);
   filterThumbs.forEach((thumb, index) => {
     paintPhoto(thumb.getContext('2d'), source, 0, 0, filters[index]);
   });
@@ -324,6 +402,7 @@ onRender(() => {
   if (session.selectedFrame !== null && !state.photos[session.selectedFrame]) session.selectedFrame = null;
 });
 onRender(syncLayout);
+onRender(syncTheme);
 onRender(syncChoices);
 onRender(syncCamera);
 onRender(syncBooth);
@@ -333,6 +412,7 @@ onRender(syncFrames);
 onRender(syncStickers);
 onRender(() => renderStrip(strip, { ...state, photos: session.draftPhotos ?? state.photos }));
 
+renderThemeThumbs();
 render();
 void renderFilterThumbs().catch(() => {
   // The labels and effects still work when the sample image is unavailable.

@@ -64,7 +64,7 @@ test('opens a session and a gallery strip saved by the first version', async ({ 
   await page.getByRole('tab', { name: 'Paper' }).click();
   await expect(page.getByLabel('Caption')).toHaveValue('old session');
   await expect(page.getByRole('button', { name: 'Mint' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Blush' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Blush', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#filter-strength')).toHaveValue('60');
 
   await page.getByRole('button', { name: 'My strips' }).click();

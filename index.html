@@ -59,7 +59,7 @@
           <h1 id="page-title">Say cheese!</h1>
           <span class="headline-sparkle sparkle-right" data-icon="sparkles" aria-hidden="true"></span>
         </div>
-        <p>Pick a layout, snap your photos, decorate, and print a keepsake.</p>
+        <p>Pick an aesthetic and a layout, snap your photos, decorate, and print a keepsake.</p>
       </section>
 
       <div class="studio">
@@ -69,7 +69,10 @@
               <h2 id="setup-title"><span data-icon="paper" aria-hidden="true"></span> Your look</h2>
               <span class="heading-note">Pick before you pose. Change any time.</span>
             </div>
-            <div class="layout-options" id="layout-options" role="group" aria-label="Layout"></div>
+            <h3 class="setup-label" id="theme-label">Aesthetic</h3>
+            <div class="theme-options" id="theme-options" role="group" aria-labelledby="theme-label"></div>
+            <h3 class="setup-label" id="layout-label">Layout</h3>
+            <div class="layout-options" id="layout-options" role="group" aria-labelledby="layout-label"></div>
           </section>
           <section class="panel camera-panel" aria-labelledby="camera-title">
             <div class="panel-heading">
@@ -181,6 +184,8 @@
             <div class="editor-content paper-controls" id="paper-panel" role="tabpanel" aria-labelledby="paper-tab" hidden>
               <div class="paper-colors" id="paper-colors" role="group" aria-label="Paper color"></div>
               <label class="caption-field"><span>Caption</span><input id="caption" type="text" maxlength="28" placeholder="Add a little note"></label>
+              <label class="caption-field"><span>Font</span><select id="caption-font"></select></label>
+              <label class="caption-field"><span>Frame</span><select id="frame-style"></select></label>
               <label class="date-field"><input id="show-date" type="checkbox" checked> Show date</label>
             </div>
             <div class="editor-content photo-controls" id="photos-panel" role="tabpanel" aria-labelledby="photos-tab" hidden>
@@ -217,6 +222,7 @@
       <form method="dialog"><button class="icon-button" type="submit" aria-label="Close instructions"><span data-icon="close" aria-hidden="true"></span></button></form>
     </div>
     <ol>
+      <li>Start with an aesthetic. One tap sets the paper, filter, caption font, frame details and a matching sticker collection, and you can still change each part on its own.</li>
       <li>Choose a layout: a 3 or 4 photo strip, a 2 × 2 grid, a single polaroid or a 9:16 story.</li>
       <li>Pick your vibe and a 3, 5 or 10 second timer, then start the camera for your pose prompts. Flip or switch cameras if you have more than one. You can also add photos or try the demo.</li>
       <li>Set your filter intensity, drag stickers onto the strip, or change the paper and caption.</li>

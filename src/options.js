@@ -1,3 +1,5 @@
+import { themeCollections, themePapers } from './themes/index.js';
+
 export const poseIdeas = {
   Cute: [
     'Make a tiny finger heart!', 'Blow a kiss!', 'Cup your face like a flower!', 'Give us a little wink!',
@@ -27,6 +29,7 @@ export const papers = [
   { name: 'Buttercream', color: '#ffe9b1', matte: '#f4da9d' },
   { name: 'Mint', color: '#def3df', matte: '#c6e6c9' },
   { name: 'Cherry', color: '#9f2552', matte: '#c35278', ink: '#fff5f8' },
+  ...themePapers,
 ];
 
 export const stickerCollections = {
@@ -46,6 +49,7 @@ export const stickerCollections = {
     ['crown', 'Crown'], ['balloon', 'Balloon'], ['butterfly', 'Butterfly'], ['rainbow', 'Rainbow'],
     ['moon', 'Moon'], ['music', 'Music note'], ['gift', 'Gift'],
   ],
+  ...themeCollections,
 };
 
 export function choose(items, count, random = Math.random) {

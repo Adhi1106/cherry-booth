@@ -1,6 +1,7 @@
 import { filters } from './filters.js';
 import { findLayout } from './layout.js';
 import { papers } from './options.js';
+import { defaultTheme, findFont, findFrame, findTheme } from './themes/index.js';
 
 const defaultStrengths = filters.map(option => option.strength);
 
@@ -9,6 +10,7 @@ export function encodeState(state, photos) {
   return {
     version: 2,
     layout: state.layout.id,
+    theme: state.theme, font: state.font.id, frame: state.frame.id,
     photos,
     stickers: state.stickers.map(({ type, label, x, y, size, angle }) => ({ type, label, x, y, size, angle })),
     strengths: filters.map(option => option.strength),
@@ -23,6 +25,9 @@ const number = (value, fallback) => (Number.isFinite(value) ? value : fallback);
 export function decodeState(data = {}) {
   return {
     layout: findLayout(data.layout),
+    theme: findTheme(data.theme)?.id ?? defaultTheme.id,
+    font: findFont(data.font),
+    frame: findFrame(data.frame),
     photos: (data.photos ?? []).filter(entry => entry?.blob).map(entry => ({
       blob: entry.blob,
       crop: { zoom: number(entry.crop?.zoom, 1), x: number(entry.crop?.x, 0), y: number(entry.crop?.y, 0) },

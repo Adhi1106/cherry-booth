@@ -3,6 +3,7 @@ import { createHistory } from './history.js';
 import { defaultLayout, moveStickers } from './layout.js';
 import { papers } from './options.js';
 import { drawCrop, shelvePhoto } from './photo.js';
+import { defaultTheme, findFont, findFrame } from './themes/index.js';
 
 export const defaultStrengths = filters.map(option => option.strength);
 
@@ -13,6 +14,7 @@ export function blankState() {
   return {
     layout: defaultLayout, photos: [], stickers: [], strengths: [...defaultStrengths],
     paper: papers[0], filter: filters[0], caption: '', showDate: true,
+    theme: defaultTheme.id, font: findFont(), frame: findFrame(),
     takenAt: null, photoSource: null, stripId: null,
   };
 }
@@ -122,4 +124,15 @@ export function applyLayout(layout) {
   });
   session.selectedFrame = null;
   return dropped;
+}
+
+// Applies a whole aesthetic: paper, filter and strength, caption font and frame details.
+// The caller takes the checkpoint, so this is one undo step.
+export function applyTheme(theme) {
+  state.theme = theme.id;
+  state.paper = papers.find(option => option.name === theme.paper) ?? papers[0];
+  state.filter = filters.find(option => option.label === theme.filter) ?? filters[0];
+  if (state.filter.matrix) state.filter.strength = theme.strength;
+  state.font = findFont(theme.font);
+  state.frame = findFrame(theme.frame);
 }

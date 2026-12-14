@@ -4,6 +4,7 @@ import { $, announce } from './dom.js';
 import { photoScale } from './layout.js';
 import { photoFromBlob } from './photo.js';
 import { renderStrip } from './renderer.js';
+import { loadFont } from './themes/fonts.js';
 import { isBlank, isBusy, restore, session, setStateHooks, state } from './state.js';
 import { loadSession, saveSession, saveStrip } from './store.js';
 import { render } from './view.js';
@@ -59,6 +60,7 @@ export async function restoreSession() {
 }
 
 export async function exportStrip() {
+  await loadFont(state.font);
   await document.fonts.ready;
   const { sheet } = state.layout;
   const output = newCanvas(sheet.width * photoScale, sheet.height * photoScale);
