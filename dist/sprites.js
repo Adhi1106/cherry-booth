@@ -95,6 +95,14 @@ export const sprites = {
     '.owwwwowwo.', '.owwwwoooo.', '.owwwwo....', '.owwwwo....',
     '.oooooo....',
   ],
+  undo: [
+    '...o.......', '..oo.......', '.ooooooo...', 'ooooooooo..', '.oooo..ooo.',
+    '..oo....oo.', '...o....oo.', '.......ooo.', '....ooooo..', '....oooo...',
+  ],
+  share: [
+    '.......oo..', '......oooo.', '....oo.oo..', '..oo.......', 'oooo.......',
+    'oooo.......', '..oo.......', '....oo.oo..', '......oooo.', '.......oo..',
+  ],
   strawberry: [
     '....ggg....', '.gg.gmg.gg.', 'ogmggmggmgo', 'orrrrrrrrro',
     'opryrryrpro', 'orppryrrrro', '.orrrryrro.', '.orryrrrro.',

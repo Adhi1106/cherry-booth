@@ -42,12 +42,13 @@ export function gradePhoto(source, target, matrix) {
   target.putImageData(rgba, 0, 0);
 }
 
-export function mixPhoto(context, original, graded, strength, x = 0, y = 0) {
-  context.drawImage(original, x, y);
+export function mixPhoto(context, original, graded, strength, x = 0, y = 0,
+  width = original.width, height = original.height) {
+  context.drawImage(original, x, y, width, height);
   if (graded && strength > 0) {
     context.save();
     context.globalAlpha = strength / 100;
-    context.drawImage(graded, x, y);
+    context.drawImage(graded, x, y, width, height);
     context.restore();
   }
 }

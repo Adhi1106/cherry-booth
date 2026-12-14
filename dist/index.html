@@ -25,6 +25,9 @@
             <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
             <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
           </div>
+          <button class="button help-button gallery-button" id="open-gallery" type="button">
+            <span data-icon="strip" aria-hidden="true"></span> My strips
+          </button>
           <button class="button help-button" id="open-help" type="button">
             <span data-icon="help" aria-hidden="true"></span> How to use
           </button>
@@ -111,14 +114,20 @@
             <div class="paper-reveal">
               <div class="paper-preview" id="paper-preview">
                 <canvas id="strip-canvas" width="600" height="1350" role="img" aria-label="Preview of your photo strip"></canvas>
+                <div class="strip-frames" id="strip-frames" role="group" aria-label="Photos on the strip"></div>
                 <div class="strip-stickers" id="strip-stickers" aria-label="Stickers on the strip"></div>
               </div>
             </div>
+          </div>
+          <div class="strip-history">
+            <button type="button" class="choice-chip tool-chip" id="undo" disabled><span data-icon="undo" aria-hidden="true"></span> Undo</button>
+            <button type="button" class="choice-chip tool-chip" id="start-over" disabled>Start over</button>
           </div>
           <div class="strip-editor">
             <div class="editor-tabs" role="tablist" aria-label="Customize your strip">
               <button class="editor-tab" id="stickers-tab" type="button" role="tab" aria-selected="true" aria-controls="stickers-panel"><span data-icon="heart" aria-hidden="true"></span> Stickers</button>
               <button class="editor-tab" id="paper-tab" type="button" role="tab" aria-selected="false" aria-controls="paper-panel" tabindex="-1"><span data-icon="paper" aria-hidden="true"></span> Paper</button>
+              <button class="editor-tab" id="photos-tab" type="button" role="tab" aria-selected="false" aria-controls="photos-panel" tabindex="-1"><span data-icon="camera" aria-hidden="true"></span> Photos</button>
             </div>
             <div class="editor-content" id="stickers-panel" role="tabpanel" aria-labelledby="stickers-tab">
               <div class="sticker-groups" id="sticker-groups" role="group" aria-label="Sticker collection"></div>
@@ -139,17 +148,32 @@
               <label class="caption-field"><span>Caption</span><input id="caption" type="text" maxlength="28" placeholder="Add a little note"></label>
               <label class="date-field"><input id="show-date" type="checkbox" checked> Show date</label>
             </div>
+            <div class="editor-content photo-controls" id="photos-panel" role="tabpanel" aria-labelledby="photos-tab" hidden>
+              <div class="photo-picker" id="photo-picker" role="group" aria-label="Choose a photo to adjust"></div>
+              <p class="editor-hint" id="photo-hint"></p>
+              <div class="photo-tools" id="photo-tools" hidden>
+                <label class="sticker-adjustment"><span>Zoom</span> <input id="photo-zoom" type="range" min="100" max="300" value="100"><output id="photo-zoom-value" for="photo-zoom">100%</output></label>
+                <p class="editor-hint">Drag the photo on your strip, or use the arrow keys, to move it.</p>
+                <div class="photo-actions">
+                  <button type="button" class="choice-chip tool-chip" id="retake-photo"><span data-icon="camera" aria-hidden="true"></span> Retake</button>
+                  <button type="button" class="choice-chip tool-chip" id="replace-photo"><span data-icon="upload" aria-hidden="true"></span> Replace</button>
+                  <button type="button" class="choice-chip tool-chip" id="reset-crop">Reset crop</button>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="strip-actions">
             <button type="button" class="button button-primary" id="save-strip" disabled><span data-icon="download" aria-hidden="true"></span> Save strip</button>
+            <button type="button" class="button" id="share-strip" disabled hidden><span data-icon="share" aria-hidden="true"></span> Share</button>
             <button type="button" class="button" id="print-strip" disabled><span data-icon="print" aria-hidden="true"></span> Print</button>
           </div>
+          <p class="strip-note" id="strip-note" role="status" hidden></p>
           <p class="sr-only" id="strip-message" role="status"></p>
         </section>
       </div>
     </main>
 
-    <footer class="site-footer"><span data-icon="heart" aria-hidden="true"></span> Your photos stay in your browser.</footer>
+    <footer class="site-footer"><span data-icon="heart" aria-hidden="true"></span> Your photos stay in your browser. Saved strips are kept only on this device.</footer>
   </div>
 
   <dialog class="panel help-dialog" id="help-dialog" aria-labelledby="help-title">
@@ -160,8 +184,18 @@
     <ol>
       <li>Pick your vibe and start the camera for three pose prompts. You can also add photos or try the demo.</li>
       <li>Set your filter intensity, drag stickers onto the strip, or change the paper and caption.</li>
-      <li>Save a PNG or print a 2 × 4.5 inch strip.</li>
+      <li>Tap a photo on the strip to zoom, move, retake or replace just that one. Undo fixes any slip.</li>
+      <li>Save a PNG, share it, or print a 2 × 4.5 inch strip. Saved strips wait in My strips on this device.</li>
     </ol>
+  </dialog>
+
+  <dialog class="panel help-dialog gallery-dialog" id="gallery-dialog" aria-labelledby="gallery-title">
+    <div class="panel-heading">
+      <h2 id="gallery-title"><span data-icon="strip" aria-hidden="true"></span> My strips</h2>
+      <form method="dialog"><button class="icon-button" type="submit" aria-label="Close my strips"><span data-icon="close" aria-hidden="true"></span></button></form>
+    </div>
+    <p class="gallery-empty" id="gallery-empty">Strips you save or share show up here. They are stored only in this browser.</p>
+    <ul class="gallery-grid" id="gallery-grid"></ul>
   </dialog>
   <div class="print-sheet" aria-hidden="true"><img id="print-image" alt=""></div>
 </body>
