@@ -246,6 +246,7 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .viewfinder > video { transform: translateX(-50%) scaleX(-1); }
+.viewfinder > video.unmirrored { transform: translateX(-50%); }
 .viewfinder > video.graded-source { opacity: 0; }
 .finder-corner {
   position: absolute;
@@ -283,6 +284,25 @@ h1, h2, h3, p { margin: 0; }
 .booth-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
 .shutter { min-width: 142px; }
 #stop-camera { margin-left: auto; }
+.booth-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; margin-top: 11px; }
+.setting-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.setting-label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.875rem; font-weight: 700; }
+.setting-label [data-icon] { width: 14px; height: 14px; }
+.camera-picker select {
+  max-width: min(100%, 15rem);
+  min-height: 29px;
+  padding: 2px 6px;
+  border: 1px solid #dbaec4;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.camera-picker select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#sound-toggle [aria-hidden] { display: inline-flex; width: 14px; height: 14px; }
+#sound-toggle canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .camera-message { margin-top: 11px; color: #84274d; font-size: 0.875rem; }
 
 .vibe-controls {
@@ -575,7 +595,9 @@ h1, h2, h3, p { margin: 0; }
 [data-theme="dark"] .tool-chip [data-icon] { filter: brightness(1.65); }
 [data-theme="dark"] .strip-editor { border-color: #734362; }
 [data-theme="dark"] .filter-option, [data-theme="dark"] .choice-chip, [data-theme="dark"] .sticker-option,
-[data-theme="dark"] .icon-button, [data-theme="dark"] .caption-field input { border-color: #95637f; }
+[data-theme="dark"] .icon-button, [data-theme="dark"] .caption-field input,
+[data-theme="dark"] .camera-picker select { border-color: #95637f; }
+[data-theme="dark"] .setting-label [data-icon], [data-theme="dark"] #sound-toggle canvas { filter: brightness(1.65); }
 [data-theme="dark"] .filter-option:hover, [data-theme="dark"] .filter-option[aria-pressed="true"],
 [data-theme="dark"] .choice-chip[aria-pressed="true"] { background: #653854; border-color: var(--accent); color: var(--accent); }
 [data-theme="dark"] .editor-tab[aria-selected="true"] { background: var(--surface); border-color: #734362; border-bottom-color: var(--surface); color: var(--accent); }

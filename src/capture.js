@@ -2,6 +2,8 @@ import { currentEpoch, grabFrame, releaseCamera } from './camera.js';
 import { $, announce, delay, playAnimation } from './dom.js';
 import { pickPoses } from './options.js';
 import { makePhoto, toSource } from './photo.js';
+import { prefs } from './prefs.js';
+import { playShutter } from './sound.js';
 import { checkpoint, session, state } from './state.js';
 import { render } from './view.js';
 
@@ -53,7 +55,7 @@ export async function capture(retakeIndex = null) {
   for (const prompt of poses) {
     $('pose-prompt').textContent = prompt;
     announce('strip-message', prompt);
-    for (let count = 3; count > 0; count -= 1) {
+    for (let count = prefs.timer; count > 0; count -= 1) {
       $('pose-count').textContent = count;
       await delay(1000);
       if (epoch !== currentEpoch()) return;
@@ -66,6 +68,7 @@ export async function capture(retakeIndex = null) {
       return;
     }
     shots.push(makePhoto(source, slots[single ? retakeIndex : shots.length]));
+    playShutter();
     playAnimation($('flash'), 'is-flashing');
     render();
   }

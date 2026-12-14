@@ -4,6 +4,7 @@ import { $ } from './dom.js';
 import { pickReplacement } from './imports.js';
 import { panCrop } from './layout.js';
 import { drawCrop } from './photo.js';
+import { primeSound } from './sound.js';
 import { checkpoint, isBusy, session, state } from './state.js';
 import { queueRender, render } from './view.js';
 
@@ -150,6 +151,7 @@ export function initPhotoEdit({ showPhotos }) {
     $('viewfinder').scrollIntoView({ block: 'center', behavior: 'smooth' });
     // The shutter doubles as Cancel during a retake, so that is where focus belongs.
     $('shutter').focus({ preventScroll: true });
+    primeSound();
     if (!session.stream) await startCamera();
     if (session.stream && !session.requesting && !session.capturing && state.photos[index]) void capture(index);
   });

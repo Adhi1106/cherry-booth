@@ -1,5 +1,5 @@
 import { initAppearance } from './appearance.js';
-import { releaseCamera, startCamera, syncCamera } from './camera.js';
+import { initCameraControls, releaseCamera, startCamera, syncCamera } from './camera.js';
 import { newCanvas } from './canvas.js';
 import { capture, getVibe, setVibe } from './capture.js';
 import { $, announce, setPressed } from './dom.js';
@@ -9,8 +9,10 @@ import { demoUrl, initImports } from './imports.js';
 import { papers, poseIdeas } from './options.js';
 import { initPersistence, restoreSession, syncExportButtons } from './persistence.js';
 import { drawPhoto, loadImage } from './photo.js';
+import { prefs, setPref } from './prefs.js';
 import { initPhotoEdit, selectFrame, syncFrames } from './photo-edit.js';
 import { renderStrip } from './renderer.js';
+import { playShutter, primeSound } from './sound.js';
 import { spriteCanvas } from './sprites.js';
 import { blankState, checkpoint, history, isBlank, isBusy, restore, session, setStateHooks, state, undo } from './state.js';
 import { initStickers, selectSticker, syncStickers } from './stickers.js';
@@ -37,6 +39,37 @@ for (const label of [...Object.keys(poseIdeas), 'Mixed vibe']) {
   });
   $('vibe-options').append(button);
 }
+
+// ---- Timer and sound -----------------------------------------------------------------
+
+for (const seconds of [3, 5, 10]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'choice-chip';
+  button.textContent = `${seconds}s`;
+  button.setAttribute('aria-label', `${seconds} second timer`);
+  button.setAttribute('aria-pressed', String(seconds === prefs.timer));
+  button.addEventListener('click', () => {
+    setPref('timer', seconds);
+    setPressed($('timer-options').querySelectorAll('button'), button);
+  });
+  $('timer-options').append(button);
+}
+
+function syncSound() {
+  $('sound-toggle').setAttribute('aria-pressed', String(!prefs.muted));
+  $('sound-icon').replaceChildren(spriteCanvas(prefs.muted ? 'mute' : 'sound'));
+}
+
+$('sound-toggle').addEventListener('click', () => {
+  setPref('muted', !prefs.muted);
+  syncSound();
+  // Turning it on plays it once, so the choice can be heard.
+  primeSound();
+  playShutter();
+  announce('strip-message', prefs.muted ? 'Shutter sound off.' : 'Shutter sound on.');
+});
+syncSound();
 
 // ---- Filters, paper, caption ---------------------------------------------------------
 
@@ -182,6 +215,7 @@ function syncBooth() {
   $('demo').disabled = busy;
   $('upload').disabled = busy;
   for (const button of $('vibe-options').children) button.disabled = capturing;
+  for (const button of $('timer-options').querySelectorAll('button')) button.disabled = capturing;
   $('upload-label').textContent = state.photoSource === 'upload' && state.photos.length === total
     ? 'Replace photos' : 'Add photos';
   $('shot-total').textContent = `${(draftPhotos ?? state.photos).length} / ${total} photos`;
@@ -193,8 +227,10 @@ $('shutter').addEventListener('click', () => {
     announce('camera-message', 'Capture canceled.');
     render();
   } else if (session.stream) {
+    primeSound();
     void capture();
   } else {
+    primeSound();
     void startCamera();
   }
 });
@@ -216,6 +252,7 @@ $('open-help').addEventListener('click', () => $('help-dialog').showModal());
 
 // ---- Start ---------------------------------------------------------------------------
 
+initCameraControls();
 initStickers();
 initPhotoEdit({ showPhotos: () => showTab($('photos-tab')) });
 initImports();

@@ -105,6 +105,22 @@ export const sprites = {
     '.......oo..', '......oooo.', '....oo.oo..', '..oo.......', 'oooo.......',
     'oooo.......', '..oo.......', '....oo.oo..', '......oooo.', '.......oo..',
   ],
+  sound: [
+    '....o......', '...oo..o...', 'oooo.o..o..', 'oooo..o.o..',
+    'oooo..o.o..', 'oooo.o..o..', '...oo..o...', '....o......',
+  ],
+  mute: [
+    '....o......', '...oo......', 'oooo..o...o', 'oooo...o.o.',
+    'oooo....o..', 'oooo...o.o.', '...oo.o...o', '....o......',
+  ],
+  timer: [
+    '..ooooo..', '.o..o..o.', 'o...o...o', 'o...o...o', 'o...ooo.o',
+    'o.......o', 'o.......o', '.o.....o.', '..ooooo..',
+  ],
+  flip: [
+    '....ooooo..', '..oo....o.o', '.o......ooo', 'o........o.', 'o..........',
+    '..........o', '.o........o', 'ooo......o.', 'o.o....oo..', '..ooooo....',
+  ],
   strawberry: [
     '....ggg....', '.gg.gmg.gg.', 'ogmggmggmgo', 'orrrrrrrrro',
     'opryrryrpro', 'orppryrrrro', '.orrrryrro.', '.orryrrrro.',
