@@ -16,7 +16,10 @@ import { renderStrip } from './renderer.js';
 import { playShutter, primeSound } from './sound.js';
 import { spriteCanvas } from './sprites.js';
 import { applyLayout, applyTheme, blankState, checkpoint, history, isBlank, isBusy, restore, session, setStateHooks, state, undo } from './state.js';
-import { initStickers, selectSticker, showCollection, syncStickers } from './stickers.js';
+import { initDraw, setDrawTool, syncDraw } from './draw.js';
+import { initGestures } from './gestures.js';
+import { initStickers, kindOf, onItemSelected, selectSticker, showCollection, syncStickers } from './stickers.js';
+import { initText, syncText } from './text.js';
 import { loadFont } from './themes/fonts.js';
 import { findFont, findFrame, fonts, frames, themes } from './themes/index.js';
 import { onRender, render } from './view.js';
@@ -310,6 +313,8 @@ function showTab(active) {
     tab.tabIndex = selected ? 0 : -1;
     $(tab.getAttribute('aria-controls')).hidden = !selected;
   }
+  // The pen only holds the strip while its own tab is open.
+  if (active !== $('draw-tab') && session.drawTool) setDrawTool(null);
 }
 
 tabs.forEach((tab, index) => {
@@ -406,6 +411,10 @@ $('open-help').addEventListener('click', () => $('help-dialog').showModal());
 
 initCameraControls();
 initStickers();
+initText();
+initDraw();
+initGestures();
+onItemSelected(item => showTab($(kindOf(item) === 'text' ? 'text-tab' : 'stickers-tab')));
 initPhotoEdit({ showPhotos: () => showTab($('photos-tab')) });
 initImports();
 initPersistence();
@@ -424,6 +433,8 @@ onRender(syncExportButtons);
 onRender(syncHistory);
 onRender(syncFrames);
 onRender(syncStickers);
+onRender(syncText);
+onRender(syncDraw);
 onRender(() => renderStrip(strip, { ...state, photos: session.draftPhotos ?? state.photos }));
 // Says which path graded the photos, for support and tests.
 onRender(() => { document.documentElement.dataset.renderer = renderer; });

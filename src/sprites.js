@@ -105,6 +105,14 @@ export const sprites = {
     '.......oo..', '......oooo.', '....oo.oo..', '..oo.......', 'oooo.......',
     'oooo.......', '..oo.......', '....oo.oo..', '......oooo.', '.......oo..',
   ],
+  text: [
+    'ooooooooo', 'ooooooooo', 'o..ooo..o', '...ooo...', '...ooo...',
+    '...ooo...', '...ooo...', '...ooo...', '..ooooo..',
+  ],
+  pen: [
+    '.......oo.', '......oooo', '.....ooooo', '....ooooo.', '...ooooo..',
+    '..ooooo...', '.ooooo....', 'o.ooo.....', 'oo.o......', 'ooo.......',
+  ],
   sound: [
     '....o......', '...oo..o...', 'oooo.o..o..', 'oooo..o.o..',
     'oooo..o.o..', 'oooo.o..o..', '...oo..o...', '....o......',

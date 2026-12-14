@@ -5,6 +5,7 @@ import { photoScale } from './layout.js';
 import { photoFromBlob } from './photo.js';
 import { renderStrip } from './renderer.js';
 import { loadFont } from './themes/fonts.js';
+import { findFont } from './themes/index.js';
 import { isBlank, isBusy, restore, session, setStateHooks, state } from './state.js';
 import { loadSession, saveSession, saveStrip } from './store.js';
 import { render } from './view.js';
@@ -60,7 +61,8 @@ export async function restoreSession() {
 }
 
 export async function exportStrip() {
-  await loadFont(state.font);
+  const textFonts = state.stickers.filter(item => item.kind === 'text').map(item => findFont(item.font));
+  await Promise.all([state.font, ...textFonts].map(loadFont));
   await document.fonts.ready;
   const { sheet } = state.layout;
   const output = newCanvas(sheet.width * photoScale, sheet.height * photoScale);

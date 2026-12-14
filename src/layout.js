@@ -125,12 +125,52 @@ export function stickerSpot(sheet, position) {
   };
 }
 
-// Carries stickers from one sheet to another, keeping their relative place and all of
-// each one on the new sheet.
+// Keeps an item on the sheet: all of a sticker, and at least the middle of a line of text.
+export function placeItem(sheet, item, x, y) {
+  if (item.kind === 'text') return { x: clamp(x, 0, sheet.width), y: clamp(y, 0, sheet.height) };
+  return clampToSheet(sheet, item, x, y);
+}
+
+export const itemLimits = { sticker: [45, 240], text: [20, 220] };
+
+// Carries stickers and text from one sheet to another, keeping their relative place and
+// keeping them on the new sheet.
 export function moveStickers(stickers, from, to) {
   return stickers.map(sticker => {
-    const size = Math.min(sticker.size, Math.floor(Math.min(to.width, to.height) * 0.6));
+    const size = sticker.kind === 'text' ? sticker.size
+      : Math.min(sticker.size, Math.floor(Math.min(to.width, to.height) * 0.6));
     const moved = { ...sticker, size };
-    return { ...moved, ...clampToSheet(to, moved, sticker.x * to.width / from.width, sticker.y * to.height / from.height) };
+    return { ...moved, ...placeItem(to, moved, sticker.x * to.width / from.width, sticker.y * to.height / from.height) };
   });
+}
+
+// Doodle strokes follow the sheet the same way.
+export function moveStrokes(strokes, from, to) {
+  const scaleX = to.width / from.width;
+  const scaleY = to.height / from.height;
+  return strokes.map(stroke => ({
+    ...stroke,
+    width: Math.max(1, stroke.width * Math.min(scaleX, scaleY)),
+    points: stroke.points.map((value, index) => value * (index % 2 ? scaleY : scaleX)),
+  }));
+}
+
+// The distance and direction between two touch points, and what a pinch has done since
+// it started: how much it has spread and how far it has turned (degrees).
+export function pinchState(a, b) {
+  return { distance: Math.hypot(b.x - a.x, b.y - a.y), angle: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI };
+}
+
+export function pinchChange(start, now) {
+  let turn = now.angle - start.angle;
+  if (turn > 180) turn -= 360;
+  if (turn < -180) turn += 360;
+  return { scale: start.distance > 0 ? now.distance / start.distance : 1, turn };
+}
+
+export function normalAngle(angle) {
+  let value = Math.round(angle) % 360;
+  if (value > 180) value -= 360;
+  if (value < -180) value += 360;
+  return value;
 }

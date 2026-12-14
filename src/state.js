@@ -1,6 +1,6 @@
 import { filters, noEffects } from './filters.js';
 import { createHistory } from './history.js';
-import { defaultLayout, moveStickers } from './layout.js';
+import { defaultLayout, moveStickers, moveStrokes } from './layout.js';
 import { papers } from './options.js';
 import { drawCrop, shelvePhoto } from './photo.js';
 import { defaultTheme, findFont, findFrame } from './themes/index.js';
@@ -12,7 +12,7 @@ export const shelvedPhotoLimit = 9;
 
 export function blankState() {
   return {
-    layout: defaultLayout, photos: [], stickers: [], strengths: [...defaultStrengths],
+    layout: defaultLayout, photos: [], stickers: [], strokes: [], strengths: [...defaultStrengths],
     paper: papers[0], filter: filters[0], caption: '', showDate: true,
     theme: defaultTheme.id, font: findFont(), frame: findFrame(), effects: noEffects(),
     takenAt: null, photoSource: null, stripId: null,
@@ -26,6 +26,7 @@ delete state.strengths;
 // Things that describe the page rather than the strip, and are never saved or undone.
 export const session = {
   draftPhotos: null, selectedSticker: null, selectedFrame: null, stickerCount: 0, nextStickerId: 1,
+  drawTool: null, gesturing: false,
   stream: null, requesting: false, capturing: false, loading: false, retakeIndex: null,
 };
 
@@ -37,13 +38,14 @@ export function setStateHooks(next) {
 }
 
 export const isBusy = () => session.loading || session.capturing;
-export const isBlank = () => !state.photos.length && !state.stickers.length && !state.caption;
+export const isBlank = () => !state.photos.length && !state.stickers.length && !state.strokes.length && !state.caption;
 
 export function snapshot() {
   return {
     ...state,
     photos: state.photos.map(photo => ({ photo, crop: { ...photo.crop } })),
     stickers: state.stickers.map(sticker => ({ ...sticker })),
+    strokes: [...state.strokes],
     effects: { ...state.effects },
     strengths: filters.map(option => option.strength),
   };
@@ -89,6 +91,7 @@ export function restore(snap) {
   const { photos, stickers, strengths, ...rest } = snap;
   Object.assign(state, rest);
   state.effects = { ...noEffects(), ...rest.effects };
+  state.strokes = [...(rest.strokes ?? [])];
   const { slots } = state.layout;
   state.photos = photos.slice(0, slots.length).map(({ photo, crop }, index) => {
     photo.crop = { ...crop };
@@ -117,6 +120,7 @@ export function applyLayout(layout) {
   if (from === layout) return 0;
   const dropped = Math.max(0, state.photos.length - layout.slots.length);
   state.stickers = moveStickers(state.stickers, from.sheet, layout.sheet);
+  state.strokes = moveStrokes(state.strokes, from.sheet, layout.sheet);
   state.layout = layout;
   state.photos = state.photos.slice(0, layout.slots.length);
   state.photos.forEach((photo, index) => {

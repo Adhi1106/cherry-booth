@@ -1,3 +1,4 @@
+import { newCanvas } from './canvas.js';
 import { makeLook, paintPhoto } from './filters.js';
 import { drawSprite, sprites } from './sprites.js';
 import { clipSlot, paintDateStamp, paintFrameOver, paintFrameUnder, paintPaper } from './themes/decor.js';
@@ -6,7 +7,63 @@ import { findFont, findFrame } from './themes/index.js';
 const dateFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 export const formatDate = date => dateFormat.format(date);
 
+const textFont = item => {
+  const font = findFont(item.font);
+  return `${font.weight} ${Math.round(item.size * font.scale)}px ${font.family}, Pixelify, monospace`;
+};
+
+let ruler = null;
+// The box a line of text takes up, in sheet units.
+export function measureText(item) {
+  ruler ??= newCanvas(1, 1).getContext('2d');
+  ruler.font = textFont(item);
+  return { width: Math.max(item.size * 0.5, ruler.measureText(item.text).width), height: item.size * 1.15 };
+}
+
+function drawText(context, item) {
+  context.save();
+  context.translate(item.x, item.y);
+  context.rotate(item.angle * Math.PI / 180);
+  context.font = textFont(item);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = item.color;
+  context.fillText(item.text, 0, 0);
+  context.restore();
+}
+
+// Doodles are drawn on their own layer so the eraser only rubs out ink, never the photos.
+function drawStrokes(context, strokes, sheet, canvas) {
+  if (!strokes?.length) return;
+  const layer = newCanvas(canvas.width, canvas.height);
+  const ink = layer.getContext('2d');
+  ink.scale(canvas.width / sheet.width, canvas.height / sheet.height);
+  ink.lineCap = 'round';
+  ink.lineJoin = 'round';
+  for (const stroke of strokes) {
+    const { points } = stroke;
+    ink.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
+    ink.strokeStyle = stroke.color;
+    ink.fillStyle = stroke.color;
+    ink.lineWidth = stroke.width;
+    ink.beginPath();
+    if (points.length === 2) {
+      ink.arc(points[0], points[1], stroke.width / 2, 0, Math.PI * 2);
+      ink.fill();
+      continue;
+    }
+    ink.moveTo(points[0], points[1]);
+    for (let index = 2; index < points.length; index += 2) ink.lineTo(points[index], points[index + 1]);
+    ink.stroke();
+  }
+  context.drawImage(layer, 0, 0, sheet.width, sheet.height);
+}
+
 export function drawSticker(context, sticker) {
+  if (sticker.kind === 'text') {
+    drawText(context, sticker);
+    return;
+  }
   if (!sprites[sticker.type]) return;
   context.save();
   context.translate(sticker.x, sticker.y);
@@ -69,6 +126,7 @@ export function renderStrip(canvas, model, { exporting = false } = {}) {
     }
   }
 
+  drawStrokes(context, model.strokes, sheet, canvas);
   for (const sticker of stickers) drawSticker(context, sticker);
   context.restore();
 }

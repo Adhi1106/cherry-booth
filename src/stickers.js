@@ -1,5 +1,6 @@
 import { $, setPressed } from './dom.js';
-import { clampToSheet, stickerSpot } from './layout.js';
+import { itemLimits, placeItem, stickerSpot } from './layout.js';
+import { measureText } from './renderer.js';
 import { stickerCollections } from './options.js';
 import { spriteCanvas, sprites } from './sprites.js';
 import { checkpoint, nextStickerId, session, state, touch } from './state.js';
@@ -13,6 +14,7 @@ const strip = $('strip-canvas');
 
 const findSticker = id => state.stickers.find(sticker => sticker.id === id) ?? null;
 export const selectedSticker = () => findSticker(session.selectedSticker);
+export { itemLimits };
 
 export function selectSticker(sticker) {
   session.selectedSticker = sticker?.id ?? null;
@@ -20,17 +22,25 @@ export function selectSticker(sticker) {
   render();
 }
 
-function moveSticker(sticker, x, y) {
-  Object.assign(sticker, clampToSheet(state.layout.sheet, sticker, x, y));
+export function moveSticker(sticker, x, y) {
+  Object.assign(sticker, placeItem(state.layout.sheet, sticker, x, y));
 }
 
-function removeSticker(sticker) {
+const hooks = { selected() {} };
+export function onItemSelected(listener) {
+  hooks.selected = listener;
+}
+
+export const handleFor = id => handles.get(id);
+export const kindOf = item => (item?.kind === 'text' ? 'text' : 'sticker');
+
+export function removeSticker(sticker) {
   if (!sticker) return;
   checkpoint();
   state.stickers = state.stickers.filter(item => item !== sticker);
   session.selectedSticker = null;
   const paletteButton = paletteButtons.get(sticker.id);
-  const focusTarget = paletteButton?.isConnected ? paletteButton :
+  const focusTarget = kindOf(sticker) === 'text' ? $('add-text') : paletteButton?.isConnected ? paletteButton :
     $('sticker-groups').querySelector('[aria-pressed="true"]');
   focusTarget?.focus();
   render();
@@ -54,7 +64,7 @@ function createHandle(id) {
   });
   element.addEventListener('pointermove', event => {
     const sticker = findSticker(id);
-    if (drag?.id !== event.pointerId || !sticker) return;
+    if (drag?.id !== event.pointerId || !sticker || session.gesturing) return;
     if (!drag.moved) checkpoint();
     drag.moved = true;
     const { sheet } = state.layout;
@@ -66,7 +76,10 @@ function createHandle(id) {
     if (drag?.moved) touch();
     drag = null;
   });
-  element.addEventListener('click', () => selectSticker(findSticker(id)));
+  element.addEventListener('click', () => {
+    selectSticker(findSticker(id));
+    hooks.selected(findSticker(id));
+  });
   element.addEventListener('keydown', event => {
     const sticker = findSticker(id);
     if (!sticker) return;
@@ -104,19 +117,26 @@ export function syncStickers() {
       handles.set(sticker.id, element);
     }
     if (layer.children[index] !== element) layer.insertBefore(element, layer.children[index] ?? null);
-    element.setAttribute('aria-label', `${sticker.label} sticker. Use arrow keys to move.`);
+    const isText = kindOf(sticker) === 'text';
+    const box = isText ? measureText(sticker) : { width: sticker.size, height: sticker.size };
+    element.setAttribute('aria-label', isText
+      ? `Text: ${sticker.text}. Use arrow keys to move.`
+      : `${sticker.label} sticker. Use arrow keys to move.`);
     element.setAttribute('aria-pressed', String(sticker.id === session.selectedSticker));
     element.style.left = `${sticker.x / sheet.width * 100}%`;
     element.style.top = `${sticker.y / sheet.height * 100}%`;
-    element.style.width = `${sticker.size / sheet.width * 100}%`;
+    element.style.width = `${box.width / sheet.width * 100}%`;
+    element.style.aspectRatio = `${box.width} / ${box.height}`;
     element.style.setProperty('--angle', `${sticker.angle}deg`);
   });
 
   const selected = selectedSticker();
   if (!selected) session.selectedSticker = null;
-  $('sticker-controls').hidden = !selected;
-  $('sticker-hint').hidden = Boolean(selected);
-  if (selected) {
+  const stickerSelected = selected && kindOf(selected) === 'sticker';
+  $('paper-preview').classList.toggle('has-selection', Boolean(selected) || session.selectedFrame !== null);
+  $('sticker-controls').hidden = !stickerSelected;
+  $('sticker-hint').hidden = Boolean(stickerSelected);
+  if (stickerSelected) {
     $('sticker-size').value = selected.size;
     $('sticker-size-value').textContent = `${selected.size}%`;
     $('sticker-angle').value = selected.angle;
@@ -136,7 +156,7 @@ function addSticker(type, label, paletteButton, copyOf = null) {
   handles.get(sticker.id)?.focus({ preventScroll: true });
 }
 
-function adjustSticker(key, change) {
+export function adjustSticker(key, change) {
   const sticker = selectedSticker();
   if (!sticker) return;
   checkpoint(key);
@@ -190,7 +210,7 @@ export function initStickers() {
   }));
   $('duplicate-sticker').addEventListener('click', () => {
     const sticker = selectedSticker();
-    if (sticker) addSticker(sticker.type, sticker.label, paletteButtons.get(sticker.id), sticker);
+    if (sticker && kindOf(sticker) === 'sticker') addSticker(sticker.type, sticker.label, paletteButtons.get(sticker.id), sticker);
   });
   $('remove-sticker').addEventListener('click', () => removeSticker(selectedSticker()));
 }

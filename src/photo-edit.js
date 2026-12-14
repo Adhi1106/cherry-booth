@@ -48,7 +48,7 @@ function buildFrame(index) {
   });
   button.addEventListener('pointermove', event => {
     const photo = state.photos[index];
-    if (drag?.id !== event.pointerId || !photo) return;
+    if (drag?.id !== event.pointerId || !photo || session.gesturing) return;
     if (!drag.moved) checkpoint();
     drag.moved = true;
     panPhoto(photo, drag.from, (event.clientX - drag.x) * drag.ratio, (event.clientY - drag.y) * drag.ratio);

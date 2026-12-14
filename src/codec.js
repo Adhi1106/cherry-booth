@@ -12,7 +12,8 @@ export function encodeState(state, photos) {
     layout: state.layout.id,
     theme: state.theme, font: state.font.id, frame: state.frame.id,
     photos,
-    stickers: state.stickers.map(({ type, label, x, y, size, angle }) => ({ type, label, x, y, size, angle })),
+    stickers: state.stickers.map(({ id: _id, ...item }) => ({ ...item })),
+    strokes: state.strokes.map(stroke => ({ ...stroke, points: [...stroke.points] })),
     strengths: filters.map(option => option.strength),
     effects: { ...state.effects },
     paper: state.paper.name, filter: state.filter.label, caption: state.caption, showDate: state.showDate,
@@ -21,6 +22,7 @@ export function encodeState(state, photos) {
 }
 
 const number = (value, fallback) => (Number.isFinite(value) ? value : fallback);
+const color = (value, fallback) => (/^#[0-9a-f]{6}$/i.test(value) ? value : fallback);
 
 // Reads a saved record of any age and fills in whatever it predates.
 export function decodeState(data = {}) {
@@ -33,11 +35,21 @@ export function decodeState(data = {}) {
       blob: entry.blob,
       crop: { zoom: number(entry.crop?.zoom, 1), x: number(entry.crop?.x, 0), y: number(entry.crop?.y, 0) },
     })),
-    stickers: (data.stickers ?? []).filter(sticker => sticker?.type).map(sticker => ({
-      type: sticker.type, label: sticker.label ?? sticker.type,
-      x: number(sticker.x, 300), y: number(sticker.y, 300),
-      size: number(sticker.size, 100), angle: number(sticker.angle, 0),
-    })),
+    stickers: (data.stickers ?? []).flatMap(item => {
+      const place = { x: number(item?.x, 300), y: number(item?.y, 300), angle: number(item?.angle, 0) };
+      if (item?.kind === 'text' && typeof item.text === 'string' && item.text.trim()) {
+        return [{
+          kind: 'text', text: item.text.slice(0, 60), font: findFont(item.font).id,
+          color: color(item.color, '#50283d'), ...place, size: number(item.size, 60),
+        }];
+      }
+      return item?.type ? [{ type: item.type, label: item.label ?? item.type, ...place, size: number(item.size, 100) }] : [];
+    }),
+    strokes: (data.strokes ?? []).flatMap(stroke => {
+      const points = Array.isArray(stroke?.points) ? stroke.points.filter(Number.isFinite) : [];
+      if (points.length < 2 || points.length % 2) return [];
+      return [{ color: color(stroke.color, '#50283d'), width: number(stroke.width, 10), erase: stroke.erase === true, points }];
+    }),
     strengths: filters.map((_, index) => number(data.strengths?.[index], defaultStrengths[index])),
     effects: Object.fromEntries(effectNames.map(name =>
       [name, Math.max(0, Math.min(100, number(data.effects?.[name], 0)))])),
