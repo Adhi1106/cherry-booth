@@ -1,3 +1,4 @@
+import { initAnalytics, track } from './analytics.js';
 import { initAppearance } from './appearance.js';
 import { initCameraControls, releaseCamera, startCamera, syncCamera } from './camera.js';
 import { newCanvas } from './canvas.js';
@@ -61,6 +62,7 @@ const themeButtons = themes.map(theme => {
     if (isBusy()) return;
     checkpoint();
     applyTheme(theme);
+    track('theme_chosen', { theme: theme.id });
     showCollection(theme.name);
     render();
     announce('strip-message', `${theme.name} look applied. Undo takes it off.`);
@@ -149,6 +151,7 @@ const layoutButtons = layouts.map(layout => {
     if (state.layout === layout || isBusy()) return;
     checkpoint();
     const dropped = applyLayout(layout);
+    track('layout_chosen', { layout: layout.id });
     render();
     announce('strip-note', dropped
       ? `${layout.name} holds ${count} ${count === 1 ? 'photo' : 'photos'}, so ${dropped} came off. Undo brings ${dropped === 1 ? 'it' : 'them'} back.`
@@ -446,6 +449,7 @@ void renderFilterThumbs().catch(() => {
 });
 void document.fonts.ready.then(render);
 void restoreSession();
+initAnalytics();
 
 // Offline support. Only the built site ships a service worker.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

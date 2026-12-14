@@ -1,3 +1,4 @@
+import { track } from './analytics.js';
 import { canvasBlob, newCanvas } from './canvas.js';
 import { decodeState, encodeState } from './codec.js';
 import { $, announce } from './dom.js';
@@ -114,6 +115,8 @@ function canShareFiles() {
   }
 }
 
+const used = () => ({ layout: state.layout.id, theme: state.theme });
+
 let makingMotion = false;
 const formats = motionFormats();
 
@@ -144,6 +147,7 @@ export function initPersistence() {
     const blob = await exportBlob();
     if (!blob) return;
     downloadBlob(blob);
+    track('strip_saved', used());
     await remember(blob, 'Saved.');
   });
 
@@ -154,6 +158,7 @@ export function initPersistence() {
     const file = new File([blob], 'cherry-booth-strip.png', { type: 'image/png' });
     try {
       await navigator.share({ files: [file], title: 'Cherry Booth' });
+      track('strip_shared', used());
       await remember(blob, 'Shared.');
     } catch (error) {
       if (error.name !== 'AbortError') announce('strip-note', 'Sharing didn’t open here. Save the strip instead.');
@@ -170,6 +175,7 @@ export function initPersistence() {
       await loadStripFonts();
       const blob = await makeMotion(format);
       downloadBlob(blob, `cherry-booth-strip.${format.extension}`);
+      track('animation_exported', { format: format.id });
       announce('strip-note', `Animation saved as ${format.label}.`);
     } catch {
       announce('strip-note', `The ${format.label} couldn’t be made here. Try another format.`);
@@ -187,6 +193,7 @@ export function initPersistence() {
     image.style.setProperty('--print-height', `${print.height}in`);
     image.src = output.toDataURL('image/png');
     await image.decode();
+    track('strip_printed', used());
     window.print();
   });
 }

@@ -1,3 +1,4 @@
+import { track } from './analytics.js';
 import { burstFrameSize, burstLimits, packBurst } from './burst.js';
 import { currentEpoch, grabBurstFrame, grabFrame, releaseCamera } from './camera.js';
 import { $, announce, delay, playAnimation } from './dom.js';
@@ -69,6 +70,7 @@ export async function capture(retakeIndex = null) {
   const poses = recentPoses.slice(0, single ? 1 : slots.length);
   const shots = [];
   session.capturing = true;
+  track('capture_started', { layout: state.layout.id, theme: state.theme });
   session.retakeIndex = retakeIndex;
   session.draftPhotos = single ? null : shots;
   $('pose').hidden = false;
@@ -104,6 +106,7 @@ export async function capture(retakeIndex = null) {
     burst.stop();
   }
   releaseCamera();
+  track('capture_finished', { layout: state.layout.id, theme: state.theme });
   if (single) {
     // The strip can change under a retake only through this flow, but never trust an index.
     if (state.photos[retakeIndex]) replacePhoto(retakeIndex, shots[0]);

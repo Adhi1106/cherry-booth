@@ -17,3 +17,12 @@ npm run check      # lint, unit tests, build, Playwright flows
 - `npm run images` regenerates the icons and the social preview image.
 
 Vercel runs `npm ci && npm run build` and serves `dist/`, which is not committed.
+
+## Analytics
+
+`src/analytics.js` reports anonymous events (capture started and finished, layout and theme
+chosen, strip saved, shared and printed, animation exported) through Vercel Web Analytics.
+It is off until Web Analytics is enabled for the project in the Vercel dashboard; with it
+off the script is simply absent and the app behaves the same. Custom events need a Vercel
+plan that includes them. Event data is limited to fixed layout, theme and format names, and
+page views are sent without query or fragment.
