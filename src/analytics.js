@@ -70,7 +70,12 @@ export function initAnalytics({ production = import.meta.env.PROD, host = locati
   script.id = 'vercel-analytics';
   script.defer = true;
   script.src = '/_vercel/insights/script.js';
-  script.addEventListener('error', () => script.remove());
+  script.addEventListener('error', () => {
+    // Web Analytics is off for this deployment: stop queueing events nobody will read.
+    script.remove();
+    window.va = () => {};
+    window.vaq = [];
+  });
   document.head.append(script);
   return true;
 }
