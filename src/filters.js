@@ -1,3 +1,5 @@
+import { newCanvas } from './canvas.js';
+
 const mono = [.245, .815, .082, -18];
 
 export const filters = [
@@ -51,4 +53,26 @@ export function mixPhoto(context, original, graded, strength, x = 0, y = 0,
     context.drawImage(graded, x, y, width, height);
     context.restore();
   }
+}
+
+const gradeCache = new WeakMap();
+
+export function forgetGrade(canvas) {
+  gradeCache.delete(canvas);
+}
+
+// Draws a photo with a colour look. The graded copy is cached until the photo or look changes.
+export function paintPhoto(context, canvas, x, y, look, width = canvas.width, height = canvas.height) {
+  let graded;
+  if (look.matrix && look.strength > 0) {
+    const cached = gradeCache.get(canvas);
+    if (cached?.look === look) {
+      graded = cached.canvas;
+    } else {
+      graded = cached?.canvas ?? newCanvas(canvas.width, canvas.height);
+      gradePhoto(canvas.getContext('2d'), graded.getContext('2d'), look.matrix);
+      gradeCache.set(canvas, { canvas: graded, look });
+    }
+  }
+  mixPhoto(context, canvas, graded, look.strength, x, y, width, height);
 }

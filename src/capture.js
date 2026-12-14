@@ -1,0 +1,80 @@
+import { currentEpoch, grabFrame, releaseCamera } from './camera.js';
+import { $, announce, delay, playAnimation } from './dom.js';
+import { pickPoses } from './options.js';
+import { makePhoto, toSource } from './photo.js';
+import { checkpoint, session, state } from './state.js';
+import { render } from './view.js';
+
+let vibe = 'Mixed vibe';
+let recentPoses = [];
+
+export const getVibe = () => vibe;
+export function setVibe(next) {
+  vibe = next;
+}
+
+// Puts a fresh set of photos on the strip.
+export function commitPhotos(newPhotos, source) {
+  checkpoint();
+  state.photos = newPhotos;
+  state.photoSource = source;
+  state.takenAt = new Date();
+  state.stripId = null;
+  session.selectedFrame = null;
+  session.selectedSticker = null;
+  announce('camera-message', '');
+  announce('strip-note', '');
+  render();
+  playAnimation($('print-tray'), 'is-printing');
+  announce('strip-message', `${state.photos.length} of ${state.layout.slots.length} photos ready to decorate.`);
+}
+
+export function replacePhoto(index, photo) {
+  checkpoint();
+  state.photos = state.photos.map((existing, slot) => (slot === index ? photo : existing));
+  session.selectedFrame = index;
+  session.selectedSticker = null;
+  render();
+  announce('strip-message', `Photo ${index + 1} replaced.`);
+}
+
+// Takes a photo for every frame, or just the one at retakeIndex.
+export async function capture(retakeIndex = null) {
+  const epoch = currentEpoch();
+  const single = retakeIndex !== null;
+  const { slots } = state.layout;
+  recentPoses = pickPoses(vibe, slots.length, recentPoses);
+  const poses = recentPoses.slice(0, single ? 1 : slots.length);
+  const shots = [];
+  session.capturing = true;
+  session.draftPhotos = single ? null : shots;
+  $('pose').hidden = false;
+  render();
+  for (const prompt of poses) {
+    $('pose-prompt').textContent = prompt;
+    announce('strip-message', prompt);
+    for (let count = 3; count > 0; count -= 1) {
+      $('pose-count').textContent = count;
+      await delay(1000);
+      if (epoch !== currentEpoch()) return;
+    }
+    const source = grabFrame(toSource);
+    if (!source) {
+      releaseCamera();
+      announce('camera-message', 'The camera paused during capture. Start it again to retry.');
+      render();
+      return;
+    }
+    shots.push(makePhoto(source, slots[single ? retakeIndex : shots.length]));
+    playAnimation($('flash'), 'is-flashing');
+    render();
+  }
+  releaseCamera();
+  if (single) {
+    // The strip can change under a retake only through this flow, but never trust an index.
+    if (state.photos[retakeIndex]) replacePhoto(retakeIndex, shots[0]);
+    else render();
+  } else {
+    commitPhotos(shots, 'camera');
+  }
+}

@@ -1,3 +1,5 @@
+import { newCanvas } from './canvas.js';
+
 const colors = {
   o: '#68344e',
   r: '#d83668',
@@ -218,9 +220,7 @@ export function drawSprite(context, sprite, x, y, size) {
 }
 
 export function spriteCanvas(sprite) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 36;
-  canvas.height = 36;
+  const canvas = newCanvas(36, 36);
   canvas.setAttribute('aria-hidden', 'true');
   drawSprite(canvas.getContext('2d'), sprite, 0, 0, canvas.width);
   return canvas;
