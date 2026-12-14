@@ -230,3 +230,18 @@ export function grabFrame(toSource) {
   if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) return null;
   return toSource(video, video.videoWidth, video.videoHeight, { mirrored });
 }
+
+// A small copy of the live picture for a burst, drawn into `canvas` (or a new one).
+export function grabBurstFrame(sizeFor, canvas = null) {
+  if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) return null;
+  const size = sizeFor(video.videoWidth, video.videoHeight);
+  const frame = canvas ?? newCanvas(size.width, size.height);
+  if (frame.width !== size.width || frame.height !== size.height) {
+    frame.width = size.width;
+    frame.height = size.height;
+  }
+  const context = frame.getContext('2d');
+  context.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? frame.width : 0, 0);
+  context.drawImage(video, 0, 0, frame.width, frame.height);
+  return frame;
+}

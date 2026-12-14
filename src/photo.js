@@ -2,7 +2,7 @@ import { newCanvas } from './canvas.js';
 import { coverRect, cropBox, photoScale, sourceSize } from './layout.js';
 import { forgetGrade } from './filters.js';
 
-// A photo is { source, canvas, crop, blob, frame }: the uncropped original (capped at
+// A photo is { source, canvas, crop, blob, frame, burst }: the uncropped original (capped at
 // sourceLimit), the cropped frame at photoScale, the crop that links them, a cached JPEG of
 // the source, and the slot size the crop was drawn for.
 
@@ -50,7 +50,7 @@ export function drawCrop(photo) {
 
 export function makePhoto(source, frame, crop = null) {
   const photo = {
-    source, blob: null, canvas: null, crop: { zoom: 1, x: 0, y: 0, ...crop },
+    source, blob: null, burst: null, canvas: null, crop: { zoom: 1, x: 0, y: 0, ...crop },
     frame: { width: frame.width, height: frame.height },
   };
   drawCrop(photo);

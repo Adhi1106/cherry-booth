@@ -1,4 +1,5 @@
-import { currentEpoch, grabFrame, releaseCamera } from './camera.js';
+import { burstFrameSize, burstLimits, packBurst } from './burst.js';
+import { currentEpoch, grabBurstFrame, grabFrame, releaseCamera } from './camera.js';
 import { $, announce, delay, playAnimation } from './dom.js';
 import { pickPoses } from './options.js';
 import { makePhoto, toSource } from './photo.js';
@@ -40,6 +41,25 @@ export function replacePhoto(index, photo) {
   announce('strip-message', `Photo ${index + 1} replaced.`);
 }
 
+// Keeps the last few small frames from the camera while a countdown runs.
+function watchBurst() {
+  let frames = [];
+  const timer = setInterval(() => {
+    const spare = frames.length >= burstLimits.frames - 1 ? frames.shift() : null;
+    const frame = grabBurstFrame(burstFrameSize, spare);
+    if (frame) frames.push(frame);
+  }, burstLimits.interval);
+  return {
+    restart() { frames = []; },
+    take() {
+      const taken = frames;
+      frames = [];
+      return taken;
+    },
+    stop() { clearInterval(timer); },
+  };
+}
+
 // Takes a photo for every frame, or just the one at retakeIndex.
 export async function capture(retakeIndex = null) {
   const epoch = currentEpoch();
@@ -53,25 +73,35 @@ export async function capture(retakeIndex = null) {
   session.draftPhotos = single ? null : shots;
   $('pose').hidden = false;
   render();
-  for (const prompt of poses) {
-    $('pose-prompt').textContent = prompt;
-    announce('strip-message', prompt);
-    for (let count = prefs.timer; count > 0; count -= 1) {
-      $('pose-count').textContent = count;
-      await delay(1000);
+  const burst = watchBurst();
+  try {
+    for (const prompt of poses) {
+      $('pose-prompt').textContent = prompt;
+      announce('strip-message', prompt);
+      burst.restart();
+      for (let count = prefs.timer; count > 0; count -= 1) {
+        $('pose-count').textContent = count;
+        await delay(1000);
+        if (epoch !== currentEpoch()) return;
+      }
+      const source = grabFrame(toSource);
+      if (!source) {
+        releaseCamera();
+        announce('camera-message', 'The camera paused during capture. Start it again to retry.');
+        render();
+        return;
+      }
+      const photo = makePhoto(source, slots[single ? retakeIndex : shots.length]);
+      shots.push(photo);
+      playShutter();
+      playAnimation($('flash'), 'is-flashing');
+      render();
+      // The burst is a bonus: a photo without one is still a photo.
+      photo.burst = await packBurst(burst.take(), source).catch(() => null);
       if (epoch !== currentEpoch()) return;
     }
-    const source = grabFrame(toSource);
-    if (!source) {
-      releaseCamera();
-      announce('camera-message', 'The camera paused during capture. Start it again to retry.');
-      render();
-      return;
-    }
-    shots.push(makePhoto(source, slots[single ? retakeIndex : shots.length]));
-    playShutter();
-    playAnimation($('flash'), 'is-flashing');
-    render();
+  } finally {
+    burst.stop();
   }
   releaseCamera();
   if (single) {

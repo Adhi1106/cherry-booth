@@ -600,6 +600,13 @@ h1, h2, h3, p { margin: 0; }
 .strip-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid #ecc4d6; }
 .strip-actions .button { flex: 1 1 auto; }
 .strip-actions .button-primary { flex-grow: 1.35; }
+.motion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0 12px 11px; }
+.motion-row label { font-size: 0.8125rem; font-weight: 700; color: var(--ink); }
+.motion-row select { min-height: 30px; font: inherit; font-weight: 600; padding: 4px 7px; background: #fff; color: var(--ink); border: 1px solid #b7849e; border-radius: 3px; }
+.motion-row select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.motion-row select:disabled { opacity: 0.6; }
+.motion-row .editor-hint { flex-basis: 100%; margin-top: 0; }
+[data-theme="dark"] .motion-row select { background: #281c29; border-color: #95637f; }
 .strip-note { padding: 0 12px 11px; color: var(--muted); font-size: 0.8125rem; font-weight: 650; }
 .help-dialog.gallery-dialog { width: min(620px, calc(100% - 36px)); max-height: min(86dvh, 760px); }
 .gallery-empty { margin: 16px 19px 20px; color: var(--muted); }

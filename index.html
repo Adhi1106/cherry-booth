@@ -243,6 +243,12 @@
             <button type="button" class="button" id="share-strip" disabled hidden><span data-icon="share" aria-hidden="true"></span> Share</button>
             <button type="button" class="button" id="print-strip" disabled><span data-icon="print" aria-hidden="true"></span> Print</button>
           </div>
+          <div class="motion-row">
+            <label for="motion-format">Animation</label>
+            <select id="motion-format" disabled></select>
+            <button type="button" class="choice-chip tool-chip" id="save-motion" disabled><span data-icon="play" aria-hidden="true"></span> Save animation</button>
+            <p class="editor-hint" id="motion-hint"></p>
+          </div>
           <p class="strip-note" id="strip-note" role="status" hidden></p>
           <p class="sr-only" id="strip-message" role="status"></p>
         </section>
@@ -265,6 +271,7 @@
       <li>Add your own words in the Text tab and doodle with the pen in the Draw tab. Pinch with two fingers to resize and turn the selected sticker or text, or to zoom the selected photo; the sliders do the same.</li>
       <li>Tap a photo on the strip to zoom, move, retake or replace just that one. Undo fixes any slip.</li>
       <li>Save a PNG, share it, or print it at its real size (a classic strip is 2 × 4.5 inches). Saved strips wait in My strips on this device.</li>
+      <li>Each camera shot also records a short, small burst. Save animation turns the strip into a looping MP4 or WebM video (where your browser can record one) or a GIF. Added photos and the demo stay still.</li>
     </ol>
   </dialog>
 

@@ -1,3 +1,4 @@
+import { readBurst } from './burst.js';
 import { effectNames, filters } from './filters.js';
 import { findLayout } from './layout.js';
 import { papers } from './options.js';
@@ -5,7 +6,7 @@ import { defaultTheme, findFont, findFrame, findTheme } from './themes/index.js'
 
 const defaultStrengths = filters.map(option => option.strength);
 
-// The saved form of a strip. Photos are stored as { blob, crop } entries.
+// The saved form of a strip. Photos are stored as { blob, crop, burst } entries.
 export function encodeState(state, photos) {
   return {
     version: 2,
@@ -34,6 +35,7 @@ export function decodeState(data = {}) {
     photos: (data.photos ?? []).filter(entry => entry?.blob).map(entry => ({
       blob: entry.blob,
       crop: { zoom: number(entry.crop?.zoom, 1), x: number(entry.crop?.x, 0), y: number(entry.crop?.y, 0) },
+      burst: readBurst(entry.burst),
     })),
     stickers: (data.stickers ?? []).flatMap(item => {
       const place = { x: number(item?.x, 300), y: number(item?.y, 300), angle: number(item?.angle, 0) };
