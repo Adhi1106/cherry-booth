@@ -3,7 +3,7 @@ import { initCameraControls, releaseCamera, startCamera, syncCamera } from './ca
 import { newCanvas } from './canvas.js';
 import { capture, getVibe, setVibe } from './capture.js';
 import { $, announce, setPressed } from './dom.js';
-import { filters, paintPhoto } from './filters.js';
+import { effectNames, filters, makeLook, paintPhoto, renderer } from './filters.js';
 import { initGallery } from './gallery.js';
 import { demoUrl, initImports } from './imports.js';
 import { layouts } from './layout.js';
@@ -74,7 +74,7 @@ function renderThemeThumbs(samples = []) {
     renderStrip(themeButtons[index].firstChild, {
       layout: thumbLayout, photos: samples, plain: true, caption: '', showDate: false, takenAt: null,
       paper: papers.find(option => option.name === theme.paper) ?? papers[0],
-      filter: { ...filter, strength: filter.matrix ? theme.strength : 0 },
+      filter: { ...filter, strength: filter.matrix ? theme.strength : 0 }, effects: theme.effects,
       frame: findFrame(theme.frame), font: findFont(theme.font),
       stickers: [
         { type: `${theme.id}:${ids[0]}`, x: 120, y: 400, size: 170, angle: -10 },
@@ -235,7 +235,7 @@ async function renderFilterThumbs() {
   const source = newCanvas(132, 76);
   drawPhoto(source.getContext('2d', { willReadFrequently: true }), sample, sample.naturalWidth, height);
   filterThumbs.forEach((thumb, index) => {
-    paintPhoto(thumb.getContext('2d'), source, 0, 0, filters[index]);
+    paintPhoto(thumb.getContext('2d'), source, 0, 0, makeLook({ ...filters[index], strength: 100 }));
   });
 }
 
@@ -244,6 +244,14 @@ $('filter-strength').addEventListener('input', event => {
   state.filter.strength = Number(event.target.value);
   render();
 });
+
+for (const name of effectNames) {
+  $(`effect-${name}`).addEventListener('input', event => {
+    checkpoint(`effect-${name}`);
+    state.effects[name] = Number(event.target.value);
+    render();
+  });
+}
 
 papers.forEach((option, index) => {
   const button = document.createElement('button');
@@ -284,6 +292,12 @@ function syncChoices() {
   control.value = filter.strength;
   control.setAttribute('aria-valuetext', `${filter.strength}%`);
   $('filter-value').textContent = filter.matrix ? `${filter.strength}%` : 'Original';
+  for (const name of effectNames) {
+    const amount = state.effects[name];
+    $(`effect-${name}`).value = amount;
+    $(`effect-${name}`).setAttribute('aria-valuetext', amount ? `${amount}%` : 'Off');
+    $(`effect-${name}-value`).textContent = amount ? `${amount}%` : 'Off';
+  }
 }
 
 // ---- Editor tabs ---------------------------------------------------------------------
@@ -411,6 +425,8 @@ onRender(syncHistory);
 onRender(syncFrames);
 onRender(syncStickers);
 onRender(() => renderStrip(strip, { ...state, photos: session.draftPhotos ?? state.photos }));
+// Says which path graded the photos, for support and tests.
+onRender(() => { document.documentElement.dataset.renderer = renderer; });
 
 renderThemeThumbs();
 render();

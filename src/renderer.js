@@ -1,4 +1,4 @@
-import { paintPhoto } from './filters.js';
+import { makeLook, paintPhoto } from './filters.js';
 import { drawSprite, sprites } from './sprites.js';
 import { clipSlot, paintDateStamp, paintFrameOver, paintFrameUnder, paintPaper } from './themes/decor.js';
 import { findFont, findFrame } from './themes/index.js';
@@ -21,6 +21,7 @@ export function renderStrip(canvas, model, { exporting = false } = {}) {
   const { layout, photos, paper, filter, caption, showDate, takenAt, stickers } = model;
   const frame = model.frame ?? findFrame();
   const font = model.font ?? findFont();
+  const look = makeLook(filter, model.effects);
   const { sheet } = layout;
   const context = canvas.getContext('2d');
   context.save();
@@ -33,7 +34,7 @@ export function renderStrip(canvas, model, { exporting = false } = {}) {
     context.save();
     clipSlot(context, slot, frame);
     if (photos[index]) {
-      paintPhoto(context, photos[index].canvas, slot.x, slot.y, filter, slot.width, slot.height);
+      paintPhoto(context, photos[index].canvas, slot.x, slot.y, look, slot.width, slot.height);
     } else {
       context.fillStyle = paper.matte;
       context.fillRect(slot.x, slot.y, slot.width, slot.height);

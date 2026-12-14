@@ -412,6 +412,9 @@ h1, h2, h3, p { margin: 0; }
   font-weight: 700;
 }
 
+.effect-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin: 0 14px; padding: 9px 0 12px; border-top: 1px solid #ecc4d6; }
+.effect-controls .sticker-adjustment { grid-template-columns: 4.6rem minmax(0, 1fr) 2.6rem; }
+[data-theme="dark"] .effect-controls { border-color: #734362; }
 .intensity-controls input, .sticker-adjustment input { width: 100%; min-width: 0; margin: 0; accent-color: var(--accent); }
 .intensity-controls output, .sticker-adjustment output { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .intensity-controls input:disabled { opacity: 0.55; }
@@ -702,6 +705,7 @@ h1, h2, h3, p { margin: 0; }
   .shutter { min-width: 0; }
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .setup-panel .heading-note { display: none; }
+  .effect-controls { grid-template-columns: minmax(0, 1fr); }
   .layout-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .theme-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .theme-option { min-width: 0; padding-inline: 1px; font-size: 0.6875rem; letter-spacing: -0.01em; overflow-wrap: anywhere; }

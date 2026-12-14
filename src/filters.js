@@ -1,7 +1,10 @@
 import { newCanvas } from './canvas.js';
+import { gradeCpu } from './grade-cpu.js';
+import { createGlGrader } from './grade-gl.js';
 
 const mono = [.245, .815, .082, -18];
 
+// Colour looks are 3x4 matrices over 0..255 channels: three weights and an offset per row.
 export const filters = [
   { label: 'Color', strength: 0 },
   { label: 'B&W', strength: 100, matrix: [mono, mono, mono] },
@@ -27,32 +30,47 @@ export const filters = [
   ] },
 ];
 
-export function gradePhoto(source, target, matrix) {
-  const [r, g, b] = matrix;
-  const rgba = source.getImageData(0, 0, source.canvas.width, source.canvas.height);
-  const { data } = rgba;
+// Effects layered on top of the colour look, each 0..100.
+export const effectNames = ['grain', 'vignette', 'leak', 'soft'];
+export const noEffects = () => ({ grain: 0, vignette: 0, leak: 0, soft: 0 });
 
-  for (let i = 0; i < data.length; i += 4) {
-    const red = data[i];
-    const green = data[i + 1];
-    const blue = data[i + 2];
-    data[i] = r[0] * red + r[1] * green + r[2] * blue + r[3];
-    data[i + 1] = g[0] * red + g[1] * green + g[2] * blue + g[3];
-    data[i + 2] = b[0] * red + b[1] * green + b[2] * blue + b[3];
-  }
-
-  target.putImageData(rgba, 0, 0);
+// Everything the grader needs for one photo, as plain numbers.
+export function makeLook(filter, effects = {}) {
+  const amount = name => Math.max(0, Math.min(100, Number(effects[name]) || 0)) / 100;
+  return {
+    matrix: filter.matrix ?? null,
+    strength: filter.matrix ? Math.max(0, Math.min(100, filter.strength)) / 100 : 0,
+    grain: amount('grain'), vignette: amount('vignette'), leak: amount('leak'), soft: amount('soft'),
+  };
 }
 
-export function mixPhoto(context, original, graded, strength, x = 0, y = 0,
-  width = original.width, height = original.height) {
-  context.drawImage(original, x, y, width, height);
-  if (graded && strength > 0) {
-    context.save();
-    context.globalAlpha = strength / 100;
-    context.drawImage(graded, x, y, width, height);
-    context.restore();
+export const isNeutral = look =>
+  (!look.matrix || look.strength === 0) && !look.grain && !look.vignette && !look.leak && !look.soft;
+
+const lookKey = look => JSON.stringify([look.matrix && look.strength ? [look.matrix, look.strength] : 0,
+  look.grain, look.vignette, look.leak, look.soft]);
+
+// WebGL does the grading where it can. The CPU path gives the same look without it.
+let gl;
+let glFailed = false;
+export let renderer = 'cpu';
+
+export function gradeInto(source, target, look) {
+  if (!glFailed) {
+    try {
+      gl ??= createGlGrader();
+      if (gl && gl.grade(source, target, look)) {
+        renderer = 'webgl';
+        return;
+      }
+    } catch {
+      // Fall through to the CPU.
+    }
+    glFailed = !gl || gl.lost();
+    if (glFailed) gl = null;
   }
+  renderer = 'cpu';
+  gradeCpu(source, target, look);
 }
 
 const gradeCache = new WeakMap();
@@ -61,18 +79,20 @@ export function forgetGrade(canvas) {
   gradeCache.delete(canvas);
 }
 
-// Draws a photo with a colour look. The graded copy is cached until the photo or look changes.
+// Draws a photo with its look. The graded copy is cached until the photo or the look changes,
+// and the preview and the export both draw from that same copy.
 export function paintPhoto(context, canvas, x, y, look, width = canvas.width, height = canvas.height) {
-  let graded;
-  if (look.matrix && look.strength > 0) {
-    const cached = gradeCache.get(canvas);
-    if (cached?.look === look) {
-      graded = cached.canvas;
-    } else {
-      graded = cached?.canvas ?? newCanvas(canvas.width, canvas.height);
-      gradePhoto(canvas.getContext('2d'), graded.getContext('2d'), look.matrix);
-      gradeCache.set(canvas, { canvas: graded, look });
-    }
+  if (isNeutral(look)) {
+    context.drawImage(canvas, x, y, width, height);
+    return;
   }
-  mixPhoto(context, canvas, graded, look.strength, x, y, width, height);
+  const key = lookKey(look);
+  let cached = gradeCache.get(canvas);
+  if (cached?.key !== key) {
+    const graded = cached?.canvas ?? newCanvas(canvas.width, canvas.height);
+    gradeInto(canvas, graded, look);
+    cached = { canvas: graded, key };
+    gradeCache.set(canvas, cached);
+  }
+  context.drawImage(cached.canvas, x, y, width, height);
 }

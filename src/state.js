@@ -1,4 +1,4 @@
-import { filters } from './filters.js';
+import { filters, noEffects } from './filters.js';
 import { createHistory } from './history.js';
 import { defaultLayout, moveStickers } from './layout.js';
 import { papers } from './options.js';
@@ -14,7 +14,7 @@ export function blankState() {
   return {
     layout: defaultLayout, photos: [], stickers: [], strengths: [...defaultStrengths],
     paper: papers[0], filter: filters[0], caption: '', showDate: true,
-    theme: defaultTheme.id, font: findFont(), frame: findFrame(),
+    theme: defaultTheme.id, font: findFont(), frame: findFrame(), effects: noEffects(),
     takenAt: null, photoSource: null, stripId: null,
   };
 }
@@ -44,6 +44,7 @@ export function snapshot() {
     ...state,
     photos: state.photos.map(photo => ({ photo, crop: { ...photo.crop } })),
     stickers: state.stickers.map(sticker => ({ ...sticker })),
+    effects: { ...state.effects },
     strengths: filters.map(option => option.strength),
   };
 }
@@ -87,6 +88,7 @@ export function nextStickerId() {
 export function restore(snap) {
   const { photos, stickers, strengths, ...rest } = snap;
   Object.assign(state, rest);
+  state.effects = { ...noEffects(), ...rest.effects };
   const { slots } = state.layout;
   state.photos = photos.slice(0, slots.length).map(({ photo, crop }, index) => {
     photo.crop = { ...crop };
@@ -135,4 +137,5 @@ export function applyTheme(theme) {
   if (state.filter.matrix) state.filter.strength = theme.strength;
   state.font = findFont(theme.font);
   state.frame = findFrame(theme.frame);
+  state.effects = { ...noEffects(), ...theme.effects };
 }

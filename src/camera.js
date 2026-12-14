@@ -1,5 +1,5 @@
 import { $, announce } from './dom.js';
-import { gradePhoto, mixPhoto, paintPhoto } from './filters.js';
+import { gradeInto, isNeutral, makeLook, paintPhoto } from './filters.js';
 import { newCanvas } from './canvas.js';
 import { drawPhoto } from './photo.js';
 import { prefs, setPref } from './prefs.js';
@@ -22,8 +22,6 @@ let mirrored = true;
 let liveAnimation = null;
 let liveDrawAt = 0;
 const liveOriginal = newCanvas(livePreview.width, livePreview.height).getContext('2d', { willReadFrequently: true });
-const liveGrade = newCanvas(livePreview.width, livePreview.height).getContext('2d');
-const liveOutput = livePreview.getContext('2d');
 
 // The viewfinder shows the shape of the frame the next photo will fill.
 function sizeViewfinder() {
@@ -31,7 +29,7 @@ function sizeViewfinder() {
   const width = 548;
   const height = Math.round(width * slot.height / slot.width);
   if (livePreview.height === height) return;
-  for (const canvas of [livePreview, preview, liveOriginal.canvas, liveGrade.canvas]) {
+  for (const canvas of [livePreview, preview, liveOriginal.canvas]) {
     canvas.width = width;
     canvas.height = height;
   }
@@ -41,8 +39,7 @@ function sizeViewfinder() {
 function drawLivePreview(time) {
   if (video.videoWidth && time - liveDrawAt >= 38) {
     drawPhoto(liveOriginal, video, video.videoWidth, video.videoHeight, 0, mirrored);
-    gradePhoto(liveOriginal, liveGrade, state.filter.matrix);
-    mixPhoto(liveOutput, liveOriginal.canvas, liveGrade.canvas, state.filter.strength);
+    gradeInto(liveOriginal.canvas, livePreview, makeLook(state.filter, state.effects));
     liveDrawAt = time;
   }
   liveAnimation = requestAnimationFrame(drawLivePreview);
@@ -60,7 +57,8 @@ export function syncCamera() {
   const { filter } = state;
   sizeViewfinder();
   const last = state.photos.at(-1);
-  const gradedLive = Boolean(stream && filter.matrix && filter.strength > 0);
+  const look = makeLook(filter, state.effects);
+  const gradedLive = Boolean(stream) && !isNeutral(look);
   $('viewfinder').dataset.mode = stream ? 'live' : last ? 'photo' : 'standby';
   video.hidden = !stream;
   video.classList.toggle('graded-source', gradedLive);
@@ -74,7 +72,7 @@ export function syncCamera() {
   } else if (!gradedLive) {
     stopLivePreview();
   }
-  if (!preview.hidden) paintPhoto(preview.getContext('2d'), last.canvas, 0, 0, filter, preview.width, preview.height);
+  if (!preview.hidden) paintPhoto(preview.getContext('2d'), last.canvas, 0, 0, look, preview.width, preview.height);
 
   $('camera-state').dataset.state = requesting ? 'busy' : stream ? 'live' : 'off';
   $('camera-state-text').textContent = requesting ? 'Connecting' : stream ? 'Camera on' : 'Camera off';

@@ -1,4 +1,4 @@
-import { filters } from './filters.js';
+import { effectNames, filters } from './filters.js';
 import { findLayout } from './layout.js';
 import { papers } from './options.js';
 import { defaultTheme, findFont, findFrame, findTheme } from './themes/index.js';
@@ -14,6 +14,7 @@ export function encodeState(state, photos) {
     photos,
     stickers: state.stickers.map(({ type, label, x, y, size, angle }) => ({ type, label, x, y, size, angle })),
     strengths: filters.map(option => option.strength),
+    effects: { ...state.effects },
     paper: state.paper.name, filter: state.filter.label, caption: state.caption, showDate: state.showDate,
     takenAt: state.takenAt, photoSource: state.photoSource, stripId: state.stripId,
   };
@@ -38,6 +39,8 @@ export function decodeState(data = {}) {
       size: number(sticker.size, 100), angle: number(sticker.angle, 0),
     })),
     strengths: filters.map((_, index) => number(data.strengths?.[index], defaultStrengths[index])),
+    effects: Object.fromEntries(effectNames.map(name =>
+      [name, Math.max(0, Math.min(100, number(data.effects?.[name], 0)))])),
     paper: papers.find(option => option.name === data.paper) ?? papers[0],
     filter: filters.find(option => option.label === data.filter) ?? filters[0],
     caption: typeof data.caption === 'string' ? data.caption : '',
