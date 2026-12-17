@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { loadDemo, note, png, watchErrors } from './helpers.js';
+import { loadDemo, note, openAnimation, png, watchErrors } from './helpers.js';
 
 const save = page => page.getByRole('button', { name: 'Save animation' });
 const format = page => page.getByLabel('Animation');
@@ -13,6 +13,7 @@ async function download(page, action) {
 test('animation needs a camera burst, and says so for the demo and uploads', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
+  await openAnimation(page);
   await expect(save(page)).toBeDisabled();
   await loadDemo(page);
   await expect(save(page)).toBeDisabled();
@@ -28,6 +29,8 @@ test('records a burst with each shot and saves a looping GIF and video', async (
   await page.getByRole('button', { name: 'Start camera' }).click();
   await page.getByRole('button', { name: 'Take 3 photos' }).click();
   await expect(page.locator('#shot-total')).toHaveText('3 / 3 photos', { timeout: 30_000 });
+  await expect(save(page)).toBeHidden();
+  await openAnimation(page);
   await expect(save(page)).toBeEnabled();
   await expect(page.locator('#motion-hint')).toContainText('A loop of about a second and a half');
 
@@ -89,6 +92,7 @@ test('records a burst with each shot and saves a looping GIF and video', async (
   // Bursts survive a reload, and a replaced photo simply stays still.
   await page.waitForTimeout(1200);
   await page.reload();
+  await openAnimation(page);
   await expect(save(page)).toBeEnabled();
   await page.getByRole('tab', { name: 'Photos' }).click();
   await page.getByRole('button', { name: 'Photo 1', exact: true }).click();

@@ -37,16 +37,11 @@
           <span>cherry<span class="wordmark-accent"> booth</span></span>
         </div>
         <div class="header-actions">
-          <div class="theme-switch" id="theme-switch" role="group" aria-label="Appearance">
-            <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-            <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-            <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
-          </div>
           <button class="button help-button gallery-button" id="open-gallery" type="button">
-            <span data-icon="strip" aria-hidden="true"></span> My strips
+            <span data-icon="strip" aria-hidden="true"></span> <span class="button-label">My strips</span>
           </button>
           <button class="button help-button" id="open-help" type="button">
-            <span data-icon="help" aria-hidden="true"></span> How to use
+            <span data-icon="help" aria-hidden="true"></span> <span class="button-label">How to use</span>
           </button>
         </div>
       </div>
@@ -62,9 +57,15 @@
         <p>Pick an aesthetic and a layout, snap your photos, decorate, and print a keepsake.</p>
       </section>
 
+      <nav class="steps" id="steps" aria-label="Steps">
+        <button type="button" class="step" data-step="1" aria-current="step"><span class="step-number" aria-hidden="true">1</span> Style</button>
+        <button type="button" class="step" data-step="2"><span class="step-number" aria-hidden="true">2</span> Photos</button>
+        <button type="button" class="step" data-step="3"><span class="step-number" aria-hidden="true">3</span> Decorate</button>
+      </nav>
+
       <div class="studio">
         <div class="booth-column">
-          <section class="panel setup-panel" aria-labelledby="setup-title">
+          <section class="panel setup-panel" data-in-step="1" aria-labelledby="setup-title">
             <div class="panel-heading filter-heading">
               <h2 id="setup-title"><span data-icon="paper" aria-hidden="true"></span> Your look</h2>
               <span class="heading-note">Pick before you pose. Change any time.</span>
@@ -73,8 +74,9 @@
             <div class="theme-options" id="theme-options" role="group" aria-labelledby="theme-label"></div>
             <h3 class="setup-label" id="layout-label">Layout</h3>
             <div class="layout-options" id="layout-options" role="group" aria-labelledby="layout-label"></div>
+            <div class="step-next"><button type="button" class="button button-primary" data-go-step="2">Next: take photos</button></div>
           </section>
-          <section class="panel camera-panel" aria-labelledby="camera-title">
+          <section class="panel camera-panel" data-in-step="2" aria-labelledby="camera-title">
             <div class="panel-heading">
               <h2 id="camera-title"><span data-icon="camera" aria-hidden="true"></span> The booth</h2>
               <span class="camera-state" id="camera-state"><span class="state-light"></span><span id="camera-state-text">Camera off</span></span>
@@ -111,7 +113,6 @@
                 <div class="setting-group" id="timer-options" role="group" aria-labelledby="timer-label">
                   <span class="setting-label" id="timer-label"><span data-icon="timer" aria-hidden="true"></span> Timer</span>
                 </div>
-                <button type="button" class="choice-chip tool-chip" id="sound-toggle" aria-pressed="true"><span id="sound-icon" aria-hidden="true"></span> Shutter sound</button>
                 <button type="button" class="choice-chip tool-chip" id="flip-camera" hidden><span data-icon="flip" aria-hidden="true"></span> Flip camera</button>
                 <div class="setting-group camera-picker" id="camera-picker" hidden>
                   <label class="setting-label" for="camera-device">Camera</label>
@@ -120,33 +121,19 @@
               </div>
               <p class="camera-message" id="camera-message" role="status" hidden></p>
             </div>
-            <div class="vibe-controls">
-              <h3 id="vibe-label">What’s your vibe?</h3>
-              <div class="vibe-options" id="vibe-options" role="group" aria-labelledby="vibe-label"></div>
-            </div>
-          </section>
-
-          <section class="panel filters-panel" aria-labelledby="filter-title">
-            <div class="panel-heading filter-heading">
-              <h2 id="filter-title"><span data-icon="sparkles" aria-hidden="true"></span> Filters</h2>
-              <span class="heading-note">Applies to all photos</span>
-            </div>
-            <div class="filters" id="filters" role="group" aria-label="Photo filter"></div>
-            <div class="intensity-controls">
-              <label for="filter-strength">Filter intensity</label>
-              <input id="filter-strength" type="range" min="0" max="100" value="0" disabled>
-              <output id="filter-value" for="filter-strength">Original</output>
-            </div>
-            <div class="effect-controls" id="effect-controls" role="group" aria-label="Photo effects">
-              <label class="sticker-adjustment"><span>Grain</span> <input id="effect-grain" type="range" min="0" max="100" value="0"><output id="effect-grain-value" for="effect-grain">Off</output></label>
-              <label class="sticker-adjustment"><span>Vignette</span> <input id="effect-vignette" type="range" min="0" max="100" value="0"><output id="effect-vignette-value" for="effect-vignette">Off</output></label>
-              <label class="sticker-adjustment"><span>Light leak</span> <input id="effect-leak" type="range" min="0" max="100" value="0"><output id="effect-leak-value" for="effect-leak">Off</output></label>
-              <label class="sticker-adjustment"><span>Soft skin</span> <input id="effect-soft" type="range" min="0" max="100" value="0"><output id="effect-soft-value" for="effect-soft">Off</output></label>
-            </div>
+            <details class="more-options" id="camera-more" open>
+              <summary>Pose ideas and sound</summary>
+              <div class="vibe-controls">
+                <h3 id="vibe-label">What’s your vibe?</h3>
+                <div class="vibe-options" id="vibe-options" role="group" aria-labelledby="vibe-label"></div>
+                <button type="button" class="choice-chip tool-chip" id="sound-toggle" aria-pressed="true"><span id="sound-icon" aria-hidden="true"></span> Shutter sound</button>
+              </div>
+            </details>
+            <div class="step-next"><button type="button" class="button button-primary" data-go-step="3">Next: decorate</button></div>
           </section>
         </div>
 
-        <section class="panel strip-panel" aria-labelledby="strip-title">
+        <section class="panel strip-panel" data-in-step="3" aria-labelledby="strip-title">
           <div class="panel-heading">
             <h2 id="strip-title"><span data-icon="strip" aria-hidden="true"></span> Your strip</h2>
             <span class="shot-total" id="shot-total">0 / 3 photos</span>
@@ -175,6 +162,7 @@
               <button class="editor-tab" id="stickers-tab" type="button" role="tab" aria-selected="true" aria-controls="stickers-panel"><span data-icon="heart" aria-hidden="true"></span> Stickers</button>
               <button class="editor-tab" id="text-tab" type="button" role="tab" aria-selected="false" aria-controls="text-panel" tabindex="-1"><span data-icon="text" aria-hidden="true"></span> Text</button>
               <button class="editor-tab" id="draw-tab" type="button" role="tab" aria-selected="false" aria-controls="draw-panel" tabindex="-1"><span data-icon="pen" aria-hidden="true"></span> Draw</button>
+              <button class="editor-tab" id="filters-tab" type="button" role="tab" aria-selected="false" aria-controls="filters-panel" tabindex="-1"><span data-icon="sparkles" aria-hidden="true"></span> Filters</button>
               <button class="editor-tab" id="paper-tab" type="button" role="tab" aria-selected="false" aria-controls="paper-panel" tabindex="-1"><span data-icon="paper" aria-hidden="true"></span> Paper</button>
               <button class="editor-tab" id="photos-tab" type="button" role="tab" aria-selected="false" aria-controls="photos-panel" tabindex="-1"><span data-icon="camera" aria-hidden="true"></span> Photos</button>
             </div>
@@ -217,6 +205,20 @@
               <label class="sticker-adjustment"><span>Width</span> <input id="pen-width" type="range" min="2" max="60" value="10"><output id="pen-width-value" for="pen-width">10</output></label>
               <p class="editor-hint" id="draw-hint"></p>
             </div>
+            <div class="editor-content filter-controls" id="filters-panel" role="tabpanel" aria-labelledby="filters-tab" hidden>
+              <div class="filters" id="filters" role="group" aria-label="Photo filter"></div>
+              <div class="intensity-controls">
+                <label for="filter-strength">Intensity</label>
+                <input id="filter-strength" type="range" min="0" max="100" value="0" disabled>
+                <output id="filter-value" for="filter-strength">Original</output>
+              </div>
+              <div class="effect-controls" id="effect-controls" role="group" aria-label="Photo effects">
+                <label class="sticker-adjustment"><span>Grain</span> <input id="effect-grain" type="range" min="0" max="100" value="0"><output id="effect-grain-value" for="effect-grain">Off</output></label>
+                <label class="sticker-adjustment"><span>Vignette</span> <input id="effect-vignette" type="range" min="0" max="100" value="0"><output id="effect-vignette-value" for="effect-vignette">Off</output></label>
+                <label class="sticker-adjustment"><span>Light leak</span> <input id="effect-leak" type="range" min="0" max="100" value="0"><output id="effect-leak-value" for="effect-leak">Off</output></label>
+                <label class="sticker-adjustment"><span>Soft skin</span> <input id="effect-soft" type="range" min="0" max="100" value="0"><output id="effect-soft-value" for="effect-soft">Off</output></label>
+              </div>
+            </div>
             <div class="editor-content paper-controls" id="paper-panel" role="tabpanel" aria-labelledby="paper-tab" hidden>
               <div class="paper-colors" id="paper-colors" role="group" aria-label="Paper color"></div>
               <label class="caption-field"><span>Caption</span><input id="caption" type="text" maxlength="28" placeholder="Add a little note"></label>
@@ -243,19 +245,29 @@
             <button type="button" class="button" id="share-strip" disabled hidden><span data-icon="share" aria-hidden="true"></span> Share</button>
             <button type="button" class="button" id="print-strip" disabled><span data-icon="print" aria-hidden="true"></span> Print</button>
           </div>
-          <div class="motion-row">
-            <label for="motion-format">Animation</label>
-            <select id="motion-format" disabled></select>
-            <button type="button" class="choice-chip tool-chip" id="save-motion" disabled><span data-icon="play" aria-hidden="true"></span> Save animation</button>
-            <p class="editor-hint" id="motion-hint"></p>
-          </div>
+          <details class="more-options motion-more" id="motion-more">
+            <summary>Save as a moving GIF or video</summary>
+            <div class="motion-row">
+              <label for="motion-format">Animation</label>
+              <select id="motion-format" disabled></select>
+              <button type="button" class="choice-chip tool-chip" id="save-motion" disabled><span data-icon="play" aria-hidden="true"></span> Save animation</button>
+              <p class="editor-hint" id="motion-hint"></p>
+            </div>
+          </details>
           <p class="strip-note" id="strip-note" role="status" hidden></p>
           <p class="sr-only" id="strip-message" role="status"></p>
         </section>
       </div>
     </main>
 
-    <footer class="site-footer"><span data-icon="heart" aria-hidden="true"></span> Your photos stay in your browser. Saved strips are kept only on this device.</footer>
+    <footer class="site-footer">
+      <p><span data-icon="heart" aria-hidden="true"></span> Your photos stay in your browser. Saved strips are kept only on this device.</p>
+      <div class="theme-switch" id="theme-switch" role="group" aria-label="Appearance">
+        <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
+      </div>
+    </footer>
   </div>
 
   <dialog class="panel help-dialog" id="help-dialog" aria-labelledby="help-title">
@@ -263,17 +275,39 @@
       <h2 id="help-title"><span data-icon="help" aria-hidden="true"></span> How to use Cherry Booth</h2>
       <form method="dialog"><button class="icon-button" type="submit" aria-label="Close instructions"><span data-icon="close" aria-hidden="true"></span></button></form>
     </div>
-    <ol>
-      <li>Start with an aesthetic. One tap sets the paper, filter, caption font, frame details and a matching sticker collection, and you can still change each part on its own.</li>
-      <li>Choose a layout: a 3 or 4 photo strip, a 2 × 2 grid, a single polaroid or a 9:16 story.</li>
-      <li>Pick your vibe and a 3, 5 or 10 second timer, then start the camera for your pose prompts. Flip or switch cameras if you have more than one. You can also add photos or try the demo.</li>
-      <li>Set your filter intensity, add grain, a vignette, a light leak or soft skin, drag stickers onto the strip, or change the paper and caption.</li>
-      <li>Add your own words in the Text tab and doodle with the pen in the Draw tab. Pinch with two fingers to resize and turn the selected sticker or text, or to zoom the selected photo; the sliders do the same.</li>
-      <li>Tap a photo on the strip to zoom, move, retake or replace just that one. Undo fixes any slip.</li>
-      <li>Save a PNG, share it, or print it at its real size (a classic strip is 2 × 4.5 inches). Saved strips wait in My strips on this device.</li>
-      <li>Each camera shot also records a short, small burst. Save animation turns the strip into a looping MP4 or WebM video (where your browser can record one) or a GIF. Added photos and the demo stay still.</li>
+    <ol class="help-steps">
+      <li><strong>Pick a style.</strong> Choose an aesthetic and a layout. You can change both later.</li>
+      <li><strong>Take your photos.</strong> Press Start camera and pose when the countdown ends. No camera? Use Add photos, or Try demo to see how it works.</li>
+      <li><strong>Decorate and save.</strong> Add stickers, text, doodles and filters, then press Save strip, Share or Print.</li>
     </ol>
-    <p class="help-privacy">Your photos, captions and drawings never leave this device. The site may count anonymous actions, such as “a strip was saved” or which layout was picked, to see what gets used. Nothing in those counts can identify you or your pictures.</p>
+    <details class="help-more">
+      <summary>Fixing things</summary>
+      <ul>
+        <li>Made a mistake? Press Undo.</li>
+        <li>Don’t like one photo? Tap it on the strip, then Retake or Replace.</li>
+        <li>Tap a photo to zoom it, and drag to move it inside its frame.</li>
+      </ul>
+    </details>
+    <details class="help-more">
+      <summary>Stickers, text and drawing</summary>
+      <ul>
+        <li>Tap a sticker to add it, then drag it where you want.</li>
+        <li>Resize or turn it with the sliders, or pinch with two fingers.</li>
+        <li>In Draw, choose Pen and draw on the strip with your finger.</li>
+      </ul>
+    </details>
+    <details class="help-more">
+      <summary>Saving and printing</summary>
+      <ul>
+        <li>Save strip downloads a picture and keeps a copy in My strips.</li>
+        <li>Print uses the real size: a classic strip is 2 × 4.5 inches.</li>
+        <li>Camera photos can also be saved as a short moving GIF or video.</li>
+      </ul>
+    </details>
+    <details class="help-more">
+      <summary>Privacy</summary>
+      <p>Your photos, captions and drawings never leave this device. The site may count anonymous actions, such as “a strip was saved”, to see what gets used. Nothing in those counts can identify you or your pictures.</p>
+    </details>
   </dialog>
 
   <dialog class="panel help-dialog gallery-dialog" id="gallery-dialog" aria-labelledby="gallery-title">

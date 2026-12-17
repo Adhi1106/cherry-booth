@@ -16,6 +16,7 @@ import { initPhotoEdit, selectFrame, syncFrames } from './photo-edit.js';
 import { renderStrip } from './renderer.js';
 import { playShutter, primeSound } from './sound.js';
 import { spriteCanvas } from './sprites.js';
+import { goStep, initSteps, syncSteps } from './steps.js';
 import { applyLayout, applyTheme, blankState, checkpoint, history, isBlank, isBusy, restore, session, setStateHooks, state, undo } from './state.js';
 import { initDraw, setDrawTool, syncDraw } from './draw.js';
 import { initGestures } from './gestures.js';
@@ -360,6 +361,7 @@ $('start-over').addEventListener('click', () => {
   session.stickerCount = 0;
   render();
   announce('strip-note', 'Fresh strip. Undo brings the last one back.');
+  goStep(2);
   $('shutter').focus();
 });
 
@@ -412,6 +414,7 @@ $('open-help').addEventListener('click', () => $('help-dialog').showModal());
 
 // ---- Start ---------------------------------------------------------------------------
 
+initSteps();
 initCameraControls();
 initStickers();
 initText();
@@ -427,6 +430,7 @@ setStateHooks({ changed: syncHistory });
 onRender(() => {
   if (session.selectedFrame !== null && !state.photos[session.selectedFrame]) session.selectedFrame = null;
 });
+onRender(syncSteps);
 onRender(syncLayout);
 onRender(syncTheme);
 onRender(syncChoices);

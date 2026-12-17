@@ -7,6 +7,7 @@ import { makePhoto, toSource } from './photo.js';
 import { prefs } from './prefs.js';
 import { playShutter } from './sound.js';
 import { checkpoint, session, state } from './state.js';
+import { goStep } from './steps.js';
 import { render } from './view.js';
 
 let vibe = 'Mixed vibe';
@@ -30,6 +31,7 @@ export function commitPhotos(newPhotos, source) {
   announce('strip-note', '');
   render();
   playAnimation($('print-tray'), 'is-printing');
+  goStep(3);
   announce('strip-message', `${state.photos.length} of ${state.layout.slots.length} photos ready to decorate.`);
 }
 
@@ -39,6 +41,7 @@ export function replacePhoto(index, photo) {
   session.selectedFrame = index;
   session.selectedSticker = null;
   render();
+  goStep(3);
   announce('strip-message', `Photo ${index + 1} replaced.`);
 }
 

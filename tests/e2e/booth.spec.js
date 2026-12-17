@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loadDemo, message, note, png, stripPixel, watchErrors } from './helpers.js';
+import { loadDemo, message, note, png, stripPixel, watchErrors, goStep } from './helpers.js';
 
 let errors;
 test.beforeEach(async ({ page }) => {
@@ -176,6 +176,7 @@ test('saves to My strips, reopens and deletes', async ({ page }) => {
 test('fits a 375px screen and a 320px screen without sideways scrolling', async ({ page }) => {
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 740 });
+    await goStep(page, 'Photos');
     await loadDemo(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

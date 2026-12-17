@@ -192,7 +192,8 @@ test('pinches to resize and turn a sticker and to zoom a photo', async ({ browse
 
 test('text and draw tabs fit a 320px screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  for (const tab of ['Text', 'Draw', 'Paper', 'Photos', 'Stickers']) {
+  await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Decorate' }).click();
+  for (const tab of ['Text', 'Draw', 'Filters', 'Paper', 'Photos', 'Stickers']) {
     const control = page.getByRole('tab', { name: tab });
     await control.scrollIntoViewIfNeeded();
     await control.click();

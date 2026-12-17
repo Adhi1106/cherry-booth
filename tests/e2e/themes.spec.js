@@ -32,8 +32,10 @@ test('applies a look before any photo, fetches its font only then, and undoes in
 
   await themeButton(page, 'Vaporwave').click();
   await expect(themeButton(page, 'Vaporwave')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('tab', { name: 'Filters' }).click();
   await expect(page.getByRole('button', { name: 'Lavender' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#filter-strength')).toHaveValue('70');
+  await page.getByRole('tab', { name: 'Stickers' }).click();
   await expect(page.locator('#sticker-groups [aria-pressed="true"]')).toHaveText('Vaporwave');
   await expect(page.getByRole('button', { name: 'Add palm tree sticker' })).toBeVisible();
   await page.getByRole('tab', { name: 'Paper' }).click();
@@ -56,7 +58,7 @@ test('applies a look before any photo, fetches its font only then, and undoes in
   await expect(themeButton(page, 'Cherry')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#caption-font')).toHaveValue('pixelify');
   await expect(page.locator('#frame-style')).toHaveValue('cherry');
-  await expect(page.getByRole('button', { name: 'Color' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#filters button').first()).toHaveAttribute('aria-pressed', 'true');
   expect(await stripPixel(page, 300, 5)).toEqual(vanilla);
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
 });
@@ -99,7 +101,8 @@ test('every look fits small screens in light and dark', async ({ page }) => {
       await themeButton(page, 'Dark academia').click();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `${scheme} ${width}`).toBeLessThanOrEqual(0);
-      await expect(themeButton(page, 'Winter sparkle')).toBeVisible();
+      await themeButton(page, 'Winter sparkle').scrollIntoViewIfNeeded();
+      await expect(themeButton(page, 'Winter sparkle')).toBeInViewport();
     }
   }
 });

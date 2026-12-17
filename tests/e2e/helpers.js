@@ -24,6 +24,15 @@ export async function loadDemo(page) {
   await expect(page.locator('#shot-total')).toHaveText(/^(\d+) \/ \1 photos$/);
 }
 
+// On a phone the booth shows one step at a time; on a wide screen there is nothing to switch.
+export async function goStep(page, name) {
+  const step = page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name });
+  if (await step.isVisible()) await step.click();
+}
+
+export const openFilters = page => page.getByRole('tab', { name: 'Filters' }).click();
+export const openAnimation = page => page.locator('#motion-more > summary').click();
+
 // The colour of one preview-canvas pixel, given in sheet units.
 export function stripPixel(page, x, y) {
   return page.evaluate(([px, py]) => {

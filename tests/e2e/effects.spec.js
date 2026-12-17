@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { png, stripPixel, watchErrors } from './helpers.js';
+import { openFilters, png, stripPixel, watchErrors } from './helpers.js';
 
 const setRange = (page, id, value) => page.locator(`#${id}`).fill(String(value));
 const noWebgl = () => {
@@ -16,6 +16,7 @@ async function gradedSamples(page) {
   await page.goto('/');
   await page.locator('#photo-files').setInputFiles([png('#c08060'), png('#6080c0'), png('#808080')]);
   await expect(page.locator('#shot-total')).toHaveText('3 / 3 photos');
+  await openFilters(page);
   await page.getByRole('button', { name: 'Sepia', exact: true }).click();
   await setRange(page, 'filter-strength', 60);
   await setRange(page, 'effect-vignette', 70);
@@ -55,6 +56,7 @@ test('shows each effect live in the camera preview, undoes it, and exports what 
   await page.getByRole('button', { name: 'Start camera' }).click();
   await expect(page.locator('#camera-state-text')).toHaveText('Camera on');
   await expect(page.locator('#live-photo')).toBeHidden();
+  await openFilters(page);
   const corner = () => page.evaluate(() => {
     const canvas = document.getElementById('live-photo');
     return Array.from(canvas.getContext('2d').getImageData(3, 3, 1, 1).data);
@@ -100,6 +102,7 @@ test('shows each effect live in the camera preview, undoes it, and exports what 
 test('keeps effects through a reload and applies them with a look', async ({ page }) => {
   await page.goto('/');
   await page.locator('#theme-options').getByRole('button', { name: 'Film', exact: true }).click();
+  await openFilters(page);
   await expect(page.locator('#effect-grain')).toHaveValue('55');
   await expect(page.locator('#effect-vignette')).toHaveValue('40');
   await expect(page.locator('#effect-leak')).toHaveValue('35');

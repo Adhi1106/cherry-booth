@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loadDemo, watchErrors } from './helpers.js';
+import { loadDemo, openAnimation, watchErrors } from './helpers.js';
 
 test('reports anonymous events only, and nothing at all on a local host', async ({ page }) => {
   const errors = watchErrors(page);
@@ -23,6 +23,7 @@ test('reports anonymous events only, and nothing at all on a local host', async 
   await page.getByRole('button', { name: 'Photo 1', exact: true }).click();
   await page.getByRole('button', { name: 'Retake' }).click();
   await expect(page.locator('#strip-message')).toHaveText('Photo 1 replaced.', { timeout: 15_000 });
+  await openAnimation(page);
   await page.getByLabel('Animation').selectOption('gif');
   await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save animation' }).click()]);
 
